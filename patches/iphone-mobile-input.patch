@@ -1,0 +1,168 @@
+diff --git a/src/gui/widgets/textfield.h b/src/gui/widgets/textfield.h
+index 0000000..0000000 100644
+--- a/src/gui/widgets/textfield.h
++++ b/src/gui/widgets/textfield.h
+@@ -20,6 +20,7 @@
+ #pragma once
+ 
++#include <guichan/focuslistener.hpp>
+ #include <guichan/widgets/textfield.hpp>
+ 
+ #include <vector>
+@@ -51,7 +52,7 @@ class AutoCompleteLister
+  *
+  * \\ingroup GUI
+  */
+-class TextField : public gcn::TextField
++class TextField : public gcn::TextField, public gcn::FocusListener
+ {
+     public:
+@@ -72,6 +73,15 @@ class TextField : public gcn::TextField
+          */
+         void drawFrame(gcn::Graphics *graphics) override;
+ 
++        /**
++         * Show a browser text-entry control when a mobile browser focuses a field.
++         */
++        void focusGained(const gcn::Event &event) override;
++        void focusLost(const gcn::Event &event) override;
++
++        virtual bool isPasswordField() const { return false; }
++
+         /**
+          * Determine whether the field should be numeric or not
+          */
+diff --git a/src/gui/widgets/textfield.cpp b/src/gui/widgets/textfield.cpp
+index 0000000..0000000 100644
+--- a/src/gui/widgets/textfield.cpp
++++ b/src/gui/widgets/textfield.cpp
+@@ -35,6 +35,10 @@
+ 
+ #include <SDL.h>
+ 
++#ifdef __EMSCRIPTEN__
++#include <emscripten.h>
++#endif
++
+ TextField::TextField(const std::string &text, bool loseFocusOnTab)
+     : gcn::TextField(text)
+     , mLoseFocusOnTab(loseFocusOnTab)
+@@ -45,6 +49,7 @@ TextField::TextField(const std::string &text, bool loseFocusOnTab)
+     setWidth(getFont()->getWidth(mText) + 2 * mPadding);
+     setHeight(getFont()->getHeight() + 2 * mPadding);
+     fixScroll();
++    addFocusListener(this);
+ }
+ 
++void TextField::focusGained(const gcn::Event &event)
++{
++#ifdef __EMSCRIPTEN__
++    EM_ASM({
++        if (window.manaMobileInput)
++            window.manaMobileInput.show($0);
++    }, isPasswordField() ? 1 : 0);
++#endif
++}
++
++void TextField::focusLost(const gcn::Event &event)
++{
++#ifdef __EMSCRIPTEN__
++    EM_ASM({
++        if (window.manaMobileInput)
++            window.manaMobileInput.hide();
++    });
++#endif
++}
++
+ void TextField::draw(gcn::Graphics *graphics)
+ {
+     if (getFrameSize() == 0)
+diff --git a/src/gui/widgets/passwordfield.h b/src/gui/widgets/passwordfield.h
+index 0000000..0000000 100644
+--- a/src/gui/widgets/passwordfield.h
++++ b/src/gui/widgets/passwordfield.h
+@@ -39,6 +39,8 @@ class PasswordField : public TextField
+          */
+         void draw(gcn::Graphics *graphics) override;
++
++        bool isPasswordField() const override { return true; }
+ };
+diff --git a/src/gui/sdlinput.cpp b/src/gui/sdlinput.cpp
+index 0000000..0000000 100644
+--- a/src/gui/sdlinput.cpp
++++ b/src/gui/sdlinput.cpp
+@@ -74,6 +74,10 @@
+ 
+ #include <guichan/exception.hpp>
+ 
++#ifdef __EMSCRIPTEN__
++#include <emscripten.h>
++#endif
++
+ SDLInput::SDLInput() = default;
+ 
+ bool SDLInput::isKeyQueueEmpty()
+@@ -446,3 +450,58 @@
++#ifdef __EMSCRIPTEN__
++namespace
++{
++void pushMobileKey(SDL_Keycode key)
++{
++    SDL_Event event{};
++    event.type = SDL_KEYDOWN;
++    event.key.state = SDL_PRESSED;
++    event.key.repeat = 0;
++    event.key.keysym.sym = key;
++    SDL_PushEvent(&event);
++}
++}
++
++extern "C"
++{
++EMSCRIPTEN_KEEPALIVE void mana_web_text_input_codepoint(unsigned int codepoint)
++{
++    char utf8[5] = {};
++    if (codepoint <= 0x7f)
++    {
++        utf8[0] = static_cast<char>(codepoint);
++    }
++    else if (codepoint <= 0x7ff)
++    {
++        utf8[0] = static_cast<char>(0xc0 | (codepoint >> 6));
++        utf8[1] = static_cast<char>(0x80 | (codepoint & 0x3f));
++    }
++    else if (codepoint <= 0xffff)
++    {
++        utf8[0] = static_cast<char>(0xe0 | (codepoint >> 12));
++        utf8[1] = static_cast<char>(0x80 | ((codepoint >> 6) & 0x3f));
++        utf8[2] = static_cast<char>(0x80 | (codepoint & 0x3f));
++    }
++    else if (codepoint <= 0x10ffff)
++    {
++        utf8[0] = static_cast<char>(0xf0 | (codepoint >> 18));
++        utf8[1] = static_cast<char>(0x80 | ((codepoint >> 12) & 0x3f));
++        utf8[2] = static_cast<char>(0x80 | ((codepoint >> 6) & 0x3f));
++        utf8[3] = static_cast<char>(0x80 | (codepoint & 0x3f));
++    }
++    else
++    {
++        return;
++    }
++
++    SDL_Event event{};
++    event.type = SDL_TEXTINPUT;
++    SDL_strlcpy(event.text.text, utf8, sizeof(event.text.text));
++    SDL_PushEvent(&event);
++}
++
++EMSCRIPTEN_KEEPALIVE void mana_web_text_backspace()
++{
++    pushMobileKey(SDLK_BACKSPACE);
++}
++
++EMSCRIPTEN_KEEPALIVE void mana_web_text_enter()
++{
++    pushMobileKey(SDLK_RETURN);
++}
++}
++#endif
