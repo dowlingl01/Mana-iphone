@@ -1,29 +1,26 @@
 diff --git a/src/gui/widgets/textfield.h b/src/gui/widgets/textfield.h
-index 0000000..0000000 100644
 --- a/src/gui/widgets/textfield.h
 +++ b/src/gui/widgets/textfield.h
-@@ -20,6 +20,7 @@
+@@ -20,7 +20,8 @@
  #pragma once
  
 +#include <guichan/focuslistener.hpp>
  #include <guichan/widgets/textfield.hpp>
  
  #include <vector>
-@@ -51,7 +52,7 @@ class AutoCompleteLister
-  *
+@@ -56,7 +57,7 @@
   * \\ingroup GUI
   */
 -class TextField : public gcn::TextField
 +class TextField : public gcn::TextField, public gcn::FocusListener
  {
      public:
-@@ -72,6 +73,15 @@ class TextField : public gcn::TextField
+         /**
+
+@@ -67,6 +68,11 @@
           */
          void drawFrame(gcn::Graphics *graphics) override;
  
-+        /**
-+         * Show a browser text-entry control when a mobile browser focuses a field.
-+         */
 +        void focusGained(const gcn::Event &event) override;
 +        void focusLost(const gcn::Event &event) override;
 +
@@ -32,8 +29,16 @@ index 0000000..0000000 100644
          /**
           * Determine whether the field should be numeric or not
           */
+diff --git a/src/gui/widgets/passwordfield.h b/src/gui/widgets/passwordfield.h
+--- a/src/gui/widgets/passwordfield.h
++++ b/src/gui/widgets/passwordfield.h
+@@ -43,6 +43,8 @@
+          */
+         void draw(gcn::Graphics *graphics) override;
++
++        bool isPasswordField() const override { return true; }
+ };
 diff --git a/src/gui/widgets/textfield.cpp b/src/gui/widgets/textfield.cpp
-index 0000000..0000000 100644
 --- a/src/gui/widgets/textfield.cpp
 +++ b/src/gui/widgets/textfield.cpp
 @@ -35,6 +35,10 @@
@@ -47,8 +52,7 @@ index 0000000..0000000 100644
  TextField::TextField(const std::string &text, bool loseFocusOnTab)
      : gcn::TextField(text)
      , mLoseFocusOnTab(loseFocusOnTab)
-@@ -45,6 +49,7 @@ TextField::TextField(const std::string &text, bool loseFocusOnTab)
-     setWidth(getFont()->getWidth(mText) + 2 * mPadding);
+@@ -47,6 +51,7 @@
      setHeight(getFont()->getHeight() + 2 * mPadding);
      fixScroll();
 +    addFocusListener(this);
@@ -77,21 +81,10 @@ index 0000000..0000000 100644
  void TextField::draw(gcn::Graphics *graphics)
  {
      if (getFrameSize() == 0)
-diff --git a/src/gui/widgets/passwordfield.h b/src/gui/widgets/passwordfield.h
-index 0000000..0000000 100644
---- a/src/gui/widgets/passwordfield.h
-+++ b/src/gui/widgets/passwordfield.h
-@@ -39,6 +39,8 @@ class PasswordField : public TextField
-          */
-         void draw(gcn::Graphics *graphics) override;
-+
-+        bool isPasswordField() const override { return true; }
- };
 diff --git a/src/gui/sdlinput.cpp b/src/gui/sdlinput.cpp
-index 0000000..0000000 100644
 --- a/src/gui/sdlinput.cpp
 +++ b/src/gui/sdlinput.cpp
-@@ -74,6 +74,10 @@
+@@ -66,6 +66,10 @@
  
  #include <guichan/exception.hpp>
  
@@ -102,7 +95,11 @@ index 0000000..0000000 100644
  SDLInput::SDLInput() = default;
  
  bool SDLInput::isKeyQueueEmpty()
-@@ -446,3 +450,58 @@
+@@ -412,3 +416,57 @@
+ 
+     return value;
+ }
++
 +#ifdef __EMSCRIPTEN__
 +namespace
 +{
@@ -123,9 +120,7 @@ index 0000000..0000000 100644
 +{
 +    char utf8[5] = {};
 +    if (codepoint <= 0x7f)
-+    {
 +        utf8[0] = static_cast<char>(codepoint);
-+    }
 +    else if (codepoint <= 0x7ff)
 +    {
 +        utf8[0] = static_cast<char>(0xc0 | (codepoint >> 6));
@@ -145,9 +140,7 @@ index 0000000..0000000 100644
 +        utf8[3] = static_cast<char>(0x80 | (codepoint & 0x3f));
 +    }
 +    else
-+    {
 +        return;
-+    }
 +
 +    SDL_Event event{};
 +    event.type = SDL_TEXTINPUT;
