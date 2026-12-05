@@ -11,7 +11,7 @@ name: Deploy
 
 on:
   push:
-    branches: [main]
+    branches: [main, iphone-mobile-input-test]
   workflow_dispatch:
   # Sent by the client repository after a successful build of its own
   repository_dispatch:
