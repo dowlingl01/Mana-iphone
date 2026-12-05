@@ -62,8 +62,8 @@ jobs:
 
       - name: Apply experimental iPhone text-input patch
         run: |
-          git -C client apply --check ../patch-source/patches/iphone-mobile-input.patch
-          git -C client apply ../patch-source/patches/iphone-mobile-input.patch
+          git -C client apply --recount --check ../patch-source/patches/iphone-mobile-input.patch
+          git -C client apply --recount ../patch-source/patches/iphone-mobile-input.patch
 
       - name: Cache emsdk
         uses: actions/cache@v6
