@@ -12,6 +12,8 @@ name: Deploy
 on:
   push:
     branches: [main, iphone-mobile-input-test]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
   # Sent by the client repository after a successful build of its own
   repository_dispatch:
@@ -55,7 +57,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: ${{ github.repository }}
-          ref: ${{ github.ref_name }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
           path: patch-source
 
       - name: Apply experimental iPhone text-input patch
