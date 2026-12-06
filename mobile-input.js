@@ -264,6 +264,10 @@
             let drag = null;
             layer.addEventListener("pointerdown", event => {
                 if (!document.body.classList.contains("mana-arranging")) return;
+                // When arranging the action layer, let an individual button's
+                // own draggable handler take the gesture instead of moving the
+                // entire action-button group underneath it.
+                if (name === "actions" && event.target.closest && event.target.closest(".mana-actions button")) return;
                 event.preventDefault();
                 event.stopPropagation();
                 const rect = layer.getBoundingClientRect();
