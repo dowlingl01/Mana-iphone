@@ -25,7 +25,8 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  # Keep pull-request validation separate from the branch deployment run.
+  group: pages-${{ github.event_name }}
   cancel-in-progress: true
 
 env:
