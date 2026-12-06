@@ -196,18 +196,17 @@ diff --git a/src/gui/sdlinput.cpp b/src/gui/sdlinput.cpp
 +}
 +#endif
 +
-+diff --git a/src/video.cpp b/src/video.cpp
-+--- a/src/video.cpp
-++++ b/src/video.cpp
-+@@ -91,6 +91,11 @@
-+ int VideoSettings::scale() const
-+ {
-++#ifdef __EMSCRIPTEN__
-++    // A higher renderer scale reduces the logical viewport and zooms in on
-++    // touch devices, making the world and interface easier to read.
-++    if (EM_ASM_INT({ return window.matchMedia && window.matchMedia("(pointer: coarse)").matches; }))
-++        return 2;
-++#endif
-+     if (userScale == 0)
-+         return autoScale();
-+
+diff --git a/src/video.cpp b/src/video.cpp
+--- a/src/video.cpp
++++ b/src/video.cpp
+@@ -91,6 +91,11 @@
+ int VideoSettings::scale() const
+ {
++#ifdef __EMSCRIPTEN__
++    // A higher renderer scale reduces the logical viewport and zooms in on
++    // touch devices, making the world and interface easier to read.
++    if (EM_ASM_INT({ return window.matchMedia && window.matchMedia("(pointer: coarse)").matches; }))
++        return 2;
++#endif
+     if (userScale == 0)
+         return autoScale();
