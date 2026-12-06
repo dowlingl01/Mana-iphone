@@ -47,7 +47,7 @@
             if (heldKeys.has(key)) return;
             heldKeys.set(key, code);
             keyTarget.dispatchEvent(new KeyboardEvent("keydown", {
-                key: key === "Space" ? " " : key, code: browserCode(key),
+                key: /^[a-z]$/i.test(key) ? key.toLowerCase() : (key === "Space" ? " " : key), code: browserCode(key),
                 keyCode: code, which: code, bubbles: true, cancelable: true
             }));
         };
@@ -56,7 +56,7 @@
             const code = heldKeys.get(key);
             heldKeys.delete(key);
             keyTarget.dispatchEvent(new KeyboardEvent("keyup", {
-                key: key === "Space" ? " " : key, code: browserCode(key),
+                key: /^[a-z]$/i.test(key) ? key.toLowerCase() : (key === "Space" ? " " : key), code: browserCode(key),
                 keyCode: code, which: code, bubbles: true, cancelable: true
             }));
         };
