@@ -1,6 +1,6 @@
-# play.themanaworld.org
+# The Mana World – Phone Friendly
 
-The browser client of The Mana World, published on GitHub Pages.
+A phone-friendly browser client of The Mana World, with touchscreen controls and iOS text-entry support.
 
 The page is the WebAssembly build of the [Mana client](https://github.com/mana/mana)
 (`wasm` branch), configured to connect straight to `server.themanaworld.org`
