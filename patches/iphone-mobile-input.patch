@@ -1,0 +1,230 @@
+diff --git a/src/gui/widgets/textfield.h b/src/gui/widgets/textfield.h
+--- a/src/gui/widgets/textfield.h
++++ b/src/gui/widgets/textfield.h
+@@ -20,7 +20,8 @@
+ #pragma once
+ 
++#include <guichan/focuslistener.hpp>
+ #include <guichan/widgets/textfield.hpp>
+ 
+ #include <vector>
+@@ -56,7 +57,7 @@
+  * \ingroup GUI
+  */
+-class TextField : public gcn::TextField
++class TextField : public gcn::TextField, public gcn::FocusListener
+ {
+     public:
+         /**
+          * Constructor, initializes the text field with the given string.
+@@ -67,6 +68,11 @@
+          */
+         void drawFrame(gcn::Graphics *graphics) override;
+ 
++        void focusGained(const gcn::Event &event) override;
++        void focusLost(const gcn::Event &event) override;
++
++        virtual bool isPasswordField() const { return false; }
++
+         /**
+          * Determine whether the field should be numeric or not
+          */
+diff --git a/src/gui/widgets/passwordfield.h b/src/gui/widgets/passwordfield.h
+--- a/src/gui/widgets/passwordfield.h
++++ b/src/gui/widgets/passwordfield.h
+@@ -43,6 +43,8 @@
+          */
+         void draw(gcn::Graphics *graphics) override;
++
++        bool isPasswordField() const override { return true; }
+ };
+diff --git a/src/gui/widgets/textfield.cpp b/src/gui/widgets/textfield.cpp
+--- a/src/gui/widgets/textfield.cpp
++++ b/src/gui/widgets/textfield.cpp
+@@ -35,6 +35,10 @@
+ 
+ #include <SDL.h>
+ 
++#ifdef __EMSCRIPTEN__
++#include <emscripten.h>
++#endif
++
+ TextField::TextField(const std::string &text, bool loseFocusOnTab)
+     : gcn::TextField(text)
+     , mLoseFocusOnTab(loseFocusOnTab)
+@@ -47,6 +51,7 @@
+     setHeight(getFont()->getHeight() + 2 * mPadding);
+     fixScroll();
++    addFocusListener(this);
+ }
+ 
++void TextField::focusGained(const gcn::Event &event)
++{
++#ifdef __EMSCRIPTEN__
++    EM_ASM({
++        if (window.manaMobileInput)
++            window.manaMobileInput.show($0);
++    }, isPasswordField() ? 1 : 0);
++#endif
++}
++
++void TextField::focusLost(const gcn::Event &event)
++{
++#ifdef __EMSCRIPTEN__
++    EM_ASM({
++        if (window.manaMobileInput)
++            window.manaMobileInput.hide();
++    });
++#endif
++}
++
+ void TextField::draw(gcn::Graphics *graphics)
+ {
+     if (getFrameSize() == 0)
+diff --git a/src/video.cpp b/src/video.cpp
+--- a/src/video.cpp
++++ b/src/video.cpp
+@@ -91,6 +91,11 @@
+ int VideoSettings::scale() const
+ {
++#ifdef __EMSCRIPTEN__
++    // Always use 2x renderer scaling in the browser build.
++    return 2;
++#endif
+     if (userScale == 0)
+         return autoScale();
+
+diff --git a/src/gui/setup.cpp b/src/gui/setup.cpp
+--- a/src/gui/setup.cpp
++++ b/src/gui/setup.cpp
+@@ -21,6 +21,7 @@
+ #include "setup.h"
+ 
+ #include "main.h"
++#include "graphics.h"
+ 
+ #include "gui/setup_audio.h"
+ #include "gui/setup_colors.h"
+@@ -52,14 +53,25 @@ Setup::Setup():
+     mResetWindows->setEnabled(false);
+ 
++#ifdef __EMSCRIPTEN__
++    // Use a compact two-column layout and the full available screen on mobile.
++    place(3, 5, new Button(_("Apply"), "Apply", this));
++    place(4, 5, new Button(_("Cancel"), "Cancel", this));
++#else
+     place(2, 5, mResetWindows);
+     place(3, 5, new Button(_("Apply"), "Apply", this));
+     place(4, 5, new Button(_("Cancel"), "Cancel", this));
++#endif
+ 
+     auto *panel = new TabbedArea;
+@@ -73,16 +85,28 @@ Setup::Setup():
+     for (auto &tab : mTabs)
+         panel->addTab(tab->getName(), tab.get());
+ 
++#ifdef __EMSCRIPTEN__
++    place(0, 0, panel, 5, 5);
++#else
+     place(0, 0, panel, 5, 5);
+     place(0, 5, new Label(FULL_VERSION));
++#endif
+ 
+     // Determine minimum width by layout
++#ifdef __EMSCRIPTEN__
++    int width = 0, height = 120;
++    getLayout().reflow(width, height);
++    setMinWidth(160);
++    setMinHeight(100);
++    setDefaultSize(graphics->getWidth(), graphics->getHeight(),
++                   WindowAlignment::Center);
++#else
+     int width = 0, height = 370;
+     getLayout().reflow(width, height);
+ 
+     setMinWidth(width + 2 * getPadding());
+     setMinHeight(height + getPadding() + getTitleBarHeight());
+     setDefaultSize(395, 380 + getPadding() + getTitleBarHeight(), WindowAlignment::Center);
++#endif
+     loadWindowState();
++#ifdef __EMSCRIPTEN__
++    // Make the mobile Setup window twice as wide as the logical screen.
++    const int mobileWidth = graphics->getWidth() * 2;
++    setMaxWidth(mobileWidth);
++    setSize(mobileWidth, getHeight());
++    // Keep the left resize edge visible; the right side extends off-screen.
++    setPosition(graphics->getWidth() / 4, getY());
++#endif
+ }
+
+diff --git a/src/gui/chatwindow.cpp b/src/gui/chatwindow.cpp
+--- a/src/gui/chatwindow.cpp
++++ b/src/gui/chatwindow.cpp
+@@ -21,6 +21,7 @@
+ #include "chatwindow.h"
++#include "graphics.h"
+ 
+ #include "actorspritemanager.h"
+ #include "channelmanager.h"
+@@ -54,6 +55,10 @@
+ #include <guichan/focushandler.hpp>
+ #include <guichan/focuslistener.hpp>
+ 
++#ifdef __EMSCRIPTEN__
++#include <emscripten.h>
++#endif
++
+ /**
+  * The chat input hides when it loses focus. It is also invisible by default.
+  */
+@@ -178,6 +183,12 @@ bool ChatWindow::requestChatFocus()
+     mChatInput->setVisible(true);
+     mChatInput->requestFocus();
++#ifdef __EMSCRIPTEN__
++    // Dock chat near the bottom of the game area instead of jumping to the top.
++    // Leave room for the mobile keyboard and the browser's text-entry bar.
++    setPosition(0, std::max(0, graphics->getHeight() - getHeight() - 150));
++    EM_ASM({ if (window.manaMobileInput) window.manaMobileInput.showChat(); });
++#endif
+     return true;
+ }
+
+diff --git a/src/gui/chatwindow.cpp b/src/gui/chatwindow.cpp
+--- a/src/gui/chatwindow.cpp
++++ b/src/gui/chatwindow.cpp
+@@ -229,6 +229,12 @@ bool ChatWindow::requestChatFocus()
+     return true;
+ }
+ 
++#ifdef __EMSCRIPTEN__
++extern "C" EMSCRIPTEN_KEEPALIVE void manaMobileOpenChat()
++{
++    if (chatWindow)
++        chatWindow->requestChatFocus();
++}
++#endif
++
+ bool ChatWindow::isInputFocused() const
+ {
+     return mChatInput->isFocused();
+ }
+
+diff --git a/src/gui/windowmenu.cpp b/src/gui/windowmenu.cpp
+--- a/src/gui/windowmenu.cpp
++++ b/src/gui/windowmenu.cpp
+@@ -67,7 +67,12 @@ WindowMenu::WindowMenu()
+     addWindowButton(N_("Setup"), setupWindow, x, h,
+                     "button-icon-setup.png",
+                     KeyboardConfig::KEY_WINDOW_SETUP);
+ 
+-    setDimension(gcn::Rectangle(graphics->getWidth() - x, 3,
++#ifdef __EMSCRIPTEN__
++    // Lower the top-right icon row on mobile to keep it clear of overlapping UI.
++    constexpr int topOffset = 24;
++#else
++    constexpr int topOffset = 3;
++#endif
++    setDimension(gcn::Rectangle(graphics->getWidth() - x, topOffset,
+                                 x - 3, h));
+     setVisible(true);
+ }

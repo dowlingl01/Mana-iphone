@@ -11,6 +11,8 @@ name: Deploy
 
 on:
   push:
+    branches: [main, iphone-mobile-input-test]
+  pull_request:
     branches: [main]
   workflow_dispatch:
   # Sent by the client repository after a successful build of its own
@@ -23,7 +25,8 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  # Keep pull-request validation separate from the branch deployment run.
+  group: pages-${{ github.event_name }}
   cancel-in-progress: true
 
 env:
@@ -50,6 +53,36 @@ jobs:
           ref: ${{ env.CLIENT_REF }}
           submodules: true
           path: client
+
+      - name: Check out the iPhone input patch
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          path: patch-source
+
+      - name: Apply experimental iPhone text-input patch
+        run: |
+          git -C client apply --recount --check ../patch-source/patches/iphone-mobile-input.patch
+          git -C client apply --recount ../patch-source/patches/iphone-mobile-input.patch
+          # TextField now handles focus itself; avoid a duplicate FocusListener base.
+          sed -i 's/class ChatInput : public TextField, public gcn::FocusListener/class ChatInput : public TextField/' client/src/gui/chatwindow.cpp
+          # Apply the Setup-window resize exception against the checked-out upstream source.
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("client/src/gui/widgets/window.cpp")
+          source = path.read_text()
+          old = "        if (newDim.x + newDim.width > graphics->getWidth())"
+          new = """#ifdef __EMSCRIPTEN__
+                  if (mWindowName != "Setup" &&
+                      newDim.x + newDim.width > graphics->getWidth())
+          #else
+                  if (newDim.x + newDim.width > graphics->getWidth())
+          #endif"""
+          if source.count(old) != 1:
+              raise SystemExit(f"Expected one window-width check, found {source.count(old)}")
+          path.write_text(source.replace(old, new, 1))
+          PY
 
       - name: Cache emsdk
         uses: actions/cache@v6
@@ -108,12 +141,16 @@ jobs:
           mkdir site
           cp build/src/mana.js build/src/mana.wasm build/src/mana.data site/
           cp build/src/mana.html site/index.html
+          cp patch-source/mobile-input.js site/mobile-input.js
+          # Load the mobile text-entry helper after the Emscripten page is ready.
+          sed -i 's#</body>#<script src="mobile-input.js"></script></body>#' site/index.html
 
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
 
   deploy:
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/iphone-mobile-input-test'
     needs: build
     runs-on: ubuntu-latest
     environment:
