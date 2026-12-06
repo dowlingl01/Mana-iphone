@@ -195,7 +195,7 @@ diff --git a/src/gui/sdlinput.cpp b/src/gui/sdlinput.cpp
 +}
 +}
 +#endif
-+
+
 diff --git a/src/video.cpp b/src/video.cpp
 --- a/src/video.cpp
 +++ b/src/video.cpp
