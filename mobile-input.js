@@ -117,6 +117,8 @@
           #mana-overlay-toolbar .mana-edit{width:36px;padding:0;border-radius:50%;font-size:19px}
           #mana-overlay-toolbar .mana-toggle{min-width:54px;border-radius:18px}
           #mana-overlay-toolbar .mana-arrange{min-width:66px;border-radius:18px}
+          #mana-done-moving{display:none;position:fixed;top:calc(env(safe-area-inset-top) + 12px);right:14px;z-index:2147483647;border:1px solid rgba(255,255,255,.7);border-radius:20px;background:rgba(25,29,36,.92);color:#fff;padding:10px 16px;font:600 14px -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.4);touch-action:manipulation}
+          body.mana-arranging #mana-done-moving{display:block}
           #mana-portrait-tip{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:2147483002;max-width:calc(100vw - 28px);padding:10px 14px;border:1px solid rgba(255,255,255,.35);border-radius:12px;background:rgba(25,29,36,.94);color:#fff;font:600 13px -apple-system,BlinkMacSystemFont,sans-serif;text-align:center;box-shadow:0 3px 12px rgba(0,0,0,.4);display:none;pointer-events:auto}
           #mana-portrait-tip button{margin-left:9px;border:0;border-radius:6px;padding:5px 8px;background:#526b89;color:#fff;font-weight:600}
           body.mana-arranging #mana-touch-controls,body.mana-arranging #mana-overlay-toolbar{outline:2px dashed rgba(255,255,255,.8);outline-offset:5px;touch-action:none}
@@ -150,6 +152,12 @@
         toolbar.id = "mana-overlay-toolbar";
         toolbar.innerHTML = '<button class="mana-edit" type="button" aria-label="Edit overlay settings" title="Overlay settings">⚙</button><button class="mana-toggle" type="button" aria-label="Hide controls" title="Hide controls">Hide</button>';
         document.body.appendChild(toolbar);
+        const doneMovingButton = document.createElement("button");
+        doneMovingButton.id = "mana-done-moving";
+        doneMovingButton.type = "button";
+        doneMovingButton.textContent = "Done moving";
+        doneMovingButton.setAttribute("aria-label", "Finish moving controls");
+        document.body.appendChild(doneMovingButton);
 
         const releaseAll = () => {
             for (const key of [...heldKeys.keys()]) keyUp(key);
@@ -475,6 +483,11 @@
             moveSettingsButton.textContent = "Move controls";
             persistActions();
         };
+        doneMovingButton.addEventListener("click", event => {
+            event.preventDefault();
+            event.stopPropagation();
+            stopArrange();
+        });
         moveSettingsButton.addEventListener("click", () => {
             if (document.body.classList.contains("mana-arranging")) {
                 stopArrange();
