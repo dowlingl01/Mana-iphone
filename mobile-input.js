@@ -13,18 +13,18 @@
             if (typeof fn === "function") fn(...args);
         };
 
-        // Invisible native input bridge: iOS needs a real focused HTML input
-        // to open its keyboard, but the player should not see a second text field.
+        // Visible native text bar: this was the reliable iOS keyboard-entry method.
         const bar = document.createElement("div");
         bar.id = "mana-mobile-input";
-        bar.style.cssText = "position:fixed;left:0;right:0;bottom:0;width:100%;height:2px;z-index:2147483647;display:none;overflow:visible;opacity:0.02;pointer-events:auto;";
+        bar.style.cssText = "position:fixed;left:0;right:0;bottom:var(--mana-keyboard-inset,0px);z-index:2147483647;display:none;box-sizing:border-box;padding:7px 10px calc(7px + env(safe-area-inset-bottom));background:rgba(24,24,28,.96);border-top:1px solid rgba(255,255,255,.25);font:14px -apple-system,BlinkMacSystemFont,sans-serif;";
         const input = document.createElement("input");
         input.type = "text";
         input.autocomplete = "off";
         input.autocapitalize = "none";
         input.spellcheck = false;
-        input.setAttribute("aria-label", "Game text entry");
-        input.style.cssText = "position:absolute;left:0;bottom:0;box-sizing:border-box;width:100%;height:2px;min-height:2px;padding:0;border:0;border-radius:0;background:transparent;color:transparent;caret-color:transparent;font:16px -apple-system,BlinkMacSystemFont,sans-serif;outline:none;opacity:0.02;pointer-events:auto;";
+        input.placeholder = "Tap here to type into the selected game field";
+        input.setAttribute("aria-label", "Type into the selected game field");
+        input.style.cssText = "display:block;box-sizing:border-box;width:100%;height:42px;padding:0 12px;border:1px solid #888;border-radius:7px;background:#fff;color:#111;font:16px -apple-system,BlinkMacSystemFont,sans-serif;outline:none;";
         bar.appendChild(input);
         document.body.appendChild(bar);
 
