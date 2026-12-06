@@ -132,6 +132,11 @@
           #mana-action-editor label{font-size:13px;color:#ddd}
           #mana-action-editor input,#mana-action-editor select{box-sizing:border-box;width:100%;min-width:0;height:42px;border-radius:7px;border:1px solid #888;padding:5px 8px;background:#fff;color:#111;font:16px -apple-system,BlinkMacSystemFont,sans-serif;pointer-events:auto;touch-action:manipulation;-webkit-user-select:text;user-select:text;-webkit-appearance:none;appearance:none}
           #mana-action-editor input{cursor:text}
+          #mana-action-editor input[type="range"]{height:30px;padding:0;background:transparent;border:0;accent-color:#000;cursor:pointer}
+          #mana-action-editor input[type="range"]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:#aeb4bd}
+          #mana-action-editor input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;margin-top:-7px;border:2px solid #fff;border-radius:50%;background:#000;box-shadow:0 1px 4px rgba(0,0,0,.65)}
+          #mana-action-editor input[type="range"]::-moz-range-track{height:6px;border-radius:6px;background:#aeb4bd}
+          #mana-action-editor input[type="range"]::-moz-range-thumb{width:16px;height:16px;border:2px solid #fff;border-radius:50%;background:#000;box-shadow:0 1px 4px rgba(0,0,0,.65)}
           #mana-action-editor input:focus,#mana-action-editor select:focus{outline:2px solid #69a8ff;outline-offset:1px}
           #mana-action-editor .row{display:flex;gap:8px;margin-top:15px}
           #mana-action-editor .row button{flex:1;height:40px;border-radius:8px;border:1px solid #888;background:#3a4658;color:#fff;font-weight:600}
