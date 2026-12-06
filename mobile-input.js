@@ -110,9 +110,9 @@
           .mana-pad-arrows .up{grid-column:2;grid-row:1}.mana-pad-arrows .left{grid-column:1;grid-row:2}.mana-pad-arrows .right{grid-column:3;grid-row:2}.mana-pad-arrows .down{grid-column:2;grid-row:3}
           .mana-pad-centre{position:absolute;left:calc(50% - 17px);top:calc(50% - 17px);width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);pointer-events:none}
           .mana-pad.mana-active{background:rgba(55,85,125,.9);border-color:rgba(255,255,255,.85)}
-          .mana-action-wrap{display:flex;flex-direction:column;align-items:flex-end;gap:9px;pointer-events:none}
-          .mana-actions{display:grid;grid-template-columns:repeat(2,var(--mana-action-size,54px));gap:10px;pointer-events:none}
-          .mana-actions button{width:var(--mana-action-size,54px);height:var(--mana-action-size,54px);border-radius:50%;font-size:clamp(14px,3.5vw,20px);text-align:center;line-height:1.1}
+          .mana-action-wrap{display:flex;flex-direction:column;align-items:flex-end;gap:9px;pointer-events:auto;position:relative;z-index:1}
+          .mana-actions{display:grid;grid-template-columns:repeat(2,var(--mana-action-size,54px));gap:10px;pointer-events:auto;visibility:visible}
+          .mana-actions button{width:var(--mana-action-size,54px);height:var(--mana-action-size,54px);border-radius:50%;font-size:clamp(14px,3.5vw,20px);text-align:center;line-height:1.1;pointer-events:auto!important;visibility:visible;opacity:1;background:rgba(25,29,36,.88)}
           .mana-edit{width:34px;height:34px;border-radius:50%;font-size:19px!important;pointer-events:auto!important}
           #mana-action-editor{position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;background:rgba(0,0,0,.72);font:15px -apple-system,BlinkMacSystemFont,sans-serif;color:#fff;pointer-events:auto;touch-action:pan-y;-webkit-user-select:text;user-select:text}
           #mana-action-editor.open{display:flex}
@@ -216,7 +216,7 @@
             { label: "3", key: "3" }, { label: "4", key: "4" },
             { label: "5", key: "5" }, { label: "6", key: "6" }
         ];
-        let actionSettings = { size: "medium", count: 4, buttons: actionDefaults.map(x => ({...x})) };
+        let actionSettings = { version: 2, size: "medium", count: 6, buttons: actionDefaults.map(x => ({...x})) };
         try {
             const saved = JSON.parse(localStorage.getItem("manaMobileActions") || "null");
             if (saved && Array.isArray(saved.buttons) && saved.buttons.length >= 4) {
@@ -224,7 +224,9 @@
                     const b = saved.buttons[i] || fallback;
                     return { label: String(b.label || fallback.label).slice(0, 12), key: String(b.key || fallback.key).slice(0, 20) };
                 });
-                actionSettings.count = saved.count === 6 ? 6 : 4;
+                // One-time upgrade: older installs always stored four buttons.
+                // Show all six after this update; users can still choose four.
+                actionSettings.count = Number(saved.version || 0) < 2 ? 6 : (saved.count === 6 ? 6 : 4);
                 actionSettings.size = ["small", "medium", "large"].includes(saved.size) ? saved.size : "medium";
             }
         } catch (_) {}
@@ -247,6 +249,8 @@
         const persistActions = () => {
             try { localStorage.setItem("manaMobileActions", JSON.stringify(actionSettings)); } catch (_) {}
         };
+        // Save the upgraded six-button default so it is only applied once.
+        persistActions();
         renderActions();
 
         const editor = document.createElement("div");
