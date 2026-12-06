@@ -240,6 +240,8 @@
                 input.placeholder = password ? "Tap here to enter the selected password" : "Tap here to enter the selected text";
                 document.body.classList.add("mana-mobile-typing");
                 bar.style.display = "block";
+                // Focus in the same user-gesture call so iOS presents its keyboard.
+                input.focus();
             },
             hide() {
                 bar.style.display = "none";
