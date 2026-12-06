@@ -89,12 +89,12 @@
         const controls = document.createElement("div");
         controls.id = "mana-touch-controls";
         controls.innerHTML = `
-          <div class="mana-pad" aria-label="Movement controls">
-            <button class="mana-dir up" data-key="ArrowUp" aria-label="Move up">▲</button>
-            <button class="mana-dir left" data-key="ArrowLeft" aria-label="Move left">◀</button>
-            <button class="mana-dir right" data-key="ArrowRight" aria-label="Move right">▶</button>
-            <button class="mana-dir down" data-key="ArrowDown" aria-label="Move down">▼</button>
-            <div class="mana-pad-centre"></div>
+          <div class="mana-pad" aria-label="Slide control to move in any direction">
+            <div class="mana-pad-arrows" aria-hidden="true">
+              <span class="up">▲</span><span class="left">◀</span>
+              <span class="right">▶</span><span class="down">▼</span>
+            </div>
+            <div class="mana-pad-centre" aria-hidden="true"></div>
           </div>
           <div class="mana-action-wrap">
             <div class="mana-actions" aria-label="Action buttons"></div>
@@ -105,10 +105,11 @@
           #mana-touch-controls{position:fixed;left:0;right:0;bottom:calc(var(--mana-keyboard-inset,0px) + 62px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;align-items:flex-end;justify-content:space-between;padding:0 18px;box-sizing:border-box;pointer-events:none;user-select:none;-webkit-user-select:none;touch-action:none}
           #mana-touch-controls button{appearance:none;-webkit-appearance:none;border:1px solid rgba(255,255,255,.48);background:rgba(25,29,36,.66);color:#fff;text-shadow:0 1px 3px #000;box-shadow:0 2px 8px rgba(0,0,0,.35);font:600 23px -apple-system,BlinkMacSystemFont,sans-serif;display:flex;align-items:center;justify-content:center;padding:0;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent}
           #mana-touch-controls button:active,#mana-touch-controls button.mana-pressed{background:rgba(95,145,210,.82);transform:scale(.96)}
-          .mana-pad{position:relative;width:150px;height:150px;pointer-events:none}
-          .mana-pad .mana-dir{position:absolute;width:48px;height:48px;border-radius:12px}
-          .mana-pad .up{left:51px;top:0}.mana-pad .down{left:51px;bottom:0}.mana-pad .left{left:0;top:51px}.mana-pad .right{right:0;top:51px}
-          .mana-pad-centre{position:absolute;left:54px;top:54px;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);pointer-events:none}
+          .mana-pad{position:relative;width:164px;height:164px;border:1px solid rgba(255,255,255,.55);border-radius:16px;background:rgba(25,29,36,.78);box-shadow:0 2px 10px rgba(0,0,0,.4);pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;overflow:hidden}
+          .mana-pad-arrows{position:absolute;inset:8px;display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr 1fr;align-items:center;justify-items:center;color:rgba(255,255,255,.9);font:600 25px -apple-system,BlinkMacSystemFont,sans-serif;pointer-events:none}
+          .mana-pad-arrows .up{grid-column:2;grid-row:1}.mana-pad-arrows .left{grid-column:1;grid-row:2}.mana-pad-arrows .right{grid-column:3;grid-row:2}.mana-pad-arrows .down{grid-column:2;grid-row:3}
+          .mana-pad-centre{position:absolute;left:calc(50% - 17px);top:calc(50% - 17px);width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);pointer-events:none}
+          .mana-pad.mana-active{background:rgba(55,85,125,.9);border-color:rgba(255,255,255,.85)}
           .mana-action-wrap{display:flex;flex-direction:column;align-items:flex-end;gap:9px;pointer-events:none}
           .mana-actions{display:grid;grid-template-columns:repeat(2,var(--mana-action-size,54px));gap:10px;pointer-events:none}
           .mana-actions button{width:var(--mana-action-size,54px);height:var(--mana-action-size,54px);border-radius:50%;font-size:clamp(14px,3.5vw,20px);text-align:center;line-height:1.1}
@@ -156,7 +157,58 @@
             button.addEventListener("lostpointercapture", release);
             button.addEventListener("contextmenu", event => event.preventDefault());
         };
-        controls.querySelectorAll(".mana-dir[data-key]").forEach(button => bindHoldButton(button, () => button.dataset.key));
+        // One captured square acts as a sliding directional pad. It absorbs
+        // the whole gesture so a slightly missed finger cannot click the game world.
+        const pad = controls.querySelector(".mana-pad");
+        let padPointerId = null;
+        let padKeys = new Set();
+        const stopPadEvent = event => {
+            event.preventDefault();
+            event.stopPropagation();
+        };
+        const updatePadDirection = event => {
+            const rect = pad.getBoundingClientRect();
+            const x = (event.clientX - rect.left) / rect.width - 0.5;
+            const y = (event.clientY - rect.top) / rect.height - 0.5;
+            const next = new Set();
+            if (x < -0.16) next.add("ArrowLeft");
+            if (x > 0.16) next.add("ArrowRight");
+            if (y < -0.16) next.add("ArrowUp");
+            if (y > 0.16) next.add("ArrowDown");
+            for (const key of padKeys) if (!next.has(key)) keyUp(key);
+            for (const key of next) if (!padKeys.has(key)) keyDown(key);
+            padKeys = next;
+            pad.classList.toggle("mana-active", padKeys.size > 0);
+        };
+        pad.addEventListener("pointerdown", event => {
+            stopPadEvent(event);
+            if (padPointerId !== null) return;
+            padPointerId = event.pointerId;
+            try { pad.setPointerCapture(event.pointerId); } catch (_) {}
+            updatePadDirection(event);
+        });
+        pad.addEventListener("pointermove", event => {
+            if (event.pointerId !== padPointerId) return;
+            stopPadEvent(event);
+            updatePadDirection(event);
+        });
+        const endPadGesture = event => {
+            if (event.pointerId !== padPointerId) return;
+            stopPadEvent(event);
+            for (const key of padKeys) keyUp(key);
+            padKeys.clear();
+            padPointerId = null;
+            pad.classList.remove("mana-active");
+        };
+        pad.addEventListener("pointerup", endPadGesture);
+        pad.addEventListener("pointercancel", endPadGesture);
+        pad.addEventListener("lostpointercapture", endPadGesture);
+        for (const eventName of ["click", "mousedown", "mouseup", "contextmenu"]) {
+            pad.addEventListener(eventName, event => {
+                event.preventDefault();
+                event.stopPropagation();
+            });
+        }
 
         const actionDefaults = [
             { label: "1", key: "1" }, { label: "2", key: "2" },
