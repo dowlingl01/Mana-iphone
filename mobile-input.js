@@ -115,6 +115,11 @@
           #mana-overlay-toolbar button{appearance:none;-webkit-appearance:none;border:1px solid rgba(255,255,255,.48);background:rgba(25,29,36,.78);color:#fff;text-shadow:0 1px 3px #000;box-shadow:0 2px 8px rgba(0,0,0,.35);font:600 13px -apple-system,BlinkMacSystemFont,sans-serif;display:flex;align-items:center;justify-content:center;height:36px;padding:0 10px;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
           #mana-overlay-toolbar .mana-edit{width:36px;padding:0;border-radius:50%;font-size:19px}
           #mana-overlay-toolbar .mana-toggle{min-width:54px;border-radius:18px}
+          #mana-overlay-toolbar .mana-arrange{min-width:66px;border-radius:18px}
+          #mana-portrait-tip{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:2147483002;max-width:calc(100vw - 28px);padding:10px 14px;border:1px solid rgba(255,255,255,.35);border-radius:12px;background:rgba(25,29,36,.94);color:#fff;font:600 13px -apple-system,BlinkMacSystemFont,sans-serif;text-align:center;box-shadow:0 3px 12px rgba(0,0,0,.4);display:none;pointer-events:auto}
+          #mana-portrait-tip button{margin-left:9px;border:0;border-radius:6px;padding:5px 8px;background:#526b89;color:#fff;font-weight:600}
+          body.mana-arranging #mana-touch-controls,body.mana-arranging #mana-action-controls{outline:2px dashed rgba(255,255,255,.8);outline-offset:5px;touch-action:none}
+          body.mana-arranging #mana-touch-controls *,body.mana-arranging #mana-action-controls *{touch-action:none}
           #mana-action-editor{position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;background:rgba(0,0,0,.72);font:15px -apple-system,BlinkMacSystemFont,sans-serif;color:#fff;pointer-events:auto;touch-action:pan-y;-webkit-user-select:text;user-select:text}
           #mana-action-editor.open{display:flex}
           #mana-action-editor .panel{width:min(100%,390px);max-height:85vh;overflow:auto;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:#20242c;border:1px solid #777;border-radius:14px;padding:16px;box-sizing:border-box;box-shadow:0 8px 30px #000}
@@ -141,7 +146,7 @@
         // so they remain available even while the game temporarily hides touch controls.
         const toolbar = document.createElement("div");
         toolbar.id = "mana-overlay-toolbar";
-        toolbar.innerHTML = '<button class="mana-edit" type="button" aria-label="Edit overlay settings" title="Overlay settings">⚙</button><button class="mana-toggle" type="button" aria-label="Hide controls" title="Hide controls">Hide</button>';
+        toolbar.innerHTML = '<button class="mana-edit" type="button" aria-label="Edit overlay settings" title="Overlay settings">⚙</button><button class="mana-arrange" type="button" title="Move controls">Move</button><button class="mana-toggle" type="button" aria-label="Hide controls" title="Hide controls">Hide</button>';
         document.body.appendChild(toolbar);
 
         const releaseAll = () => {
@@ -229,7 +234,7 @@
             { label: "3", key: "3" }, { label: "4", key: "4" },
             { label: "5", key: "5" }, { label: "6", key: "6" }
         ];
-        let actionSettings = { version: 2, size: "medium", count: 6, opacity: 85, overlayVisible: true, buttons: actionDefaults.map(x => ({...x})) };
+        let actionSettings = { version: 3, size: "medium", count: 6, opacity: 85, overlayVisible: true, leftHanded: false, portraitRecommend: true, positions: null, buttons: actionDefaults.map(x => ({...x})) };
         try {
             const saved = JSON.parse(localStorage.getItem("manaMobileActions") || "null");
             if (saved && Array.isArray(saved.buttons) && saved.buttons.length >= 4) {
@@ -243,10 +248,19 @@
                 actionSettings.size = ["small", "medium", "large"].includes(saved.size) ? saved.size : "medium";
                 actionSettings.opacity = Number.isFinite(Number(saved.opacity)) ? Math.max(25, Math.min(100, Number(saved.opacity))) : 85;
                 actionSettings.overlayVisible = saved.overlayVisible !== false;
+                actionSettings.leftHanded = saved.leftHanded === true;
+                actionSettings.portraitRecommend = saved.portraitRecommend !== false;
+                actionSettings.positions = saved.positions && saved.positions.pad && saved.positions.actions ? saved.positions : null;
             }
         } catch (_) {}
         const actionArea = actionControls.querySelector(".mana-actions");
         const toggleButton = toolbar.querySelector(".mana-toggle");
+        const arrangeButton = toolbar.querySelector(".mana-arrange");
+        const portraitTip = document.createElement("div");
+        portraitTip.id = "mana-portrait-tip";
+        portraitTip.innerHTML = 'Portrait mode is recommended for phone play <button type="button">Dismiss</button>';
+        document.body.appendChild(portraitTip);
+        portraitTip.querySelector("button").addEventListener("click", () => { portraitTip.style.display = "none"; });
         const sizePixels = { small: 44, medium: 54, large: 66 };
         const renderActions = () => {
             actionArea.innerHTML = "";
@@ -256,6 +270,7 @@
             actionControls.style.setProperty("--mana-control-opacity", actionSettings.opacity / 100);
             controls.classList.toggle("mana-overlay-hidden", !actionSettings.overlayVisible);
             actionControls.classList.toggle("mana-overlay-hidden", !actionSettings.overlayVisible);
+            applyControlPositions();
             toggleButton.textContent = actionSettings.overlayVisible ? "Hide" : "Show";
             toggleButton.setAttribute("aria-label", actionSettings.overlayVisible ? "Hide movement and action controls" : "Show movement and action controls");
             toggleButton.title = actionSettings.overlayVisible ? "Hide controls" : "Show controls";
@@ -270,16 +285,49 @@
                 bindHoldButton(button, () => cfg.key);
             });
         };
+        const applyControlPositions = () => {
+            const padLayer = controls;
+            const actionLayer = actionControls;
+            if (actionSettings.positions) {
+                for (const [name, layer] of [["pad", padLayer], ["actions", actionLayer]]) {
+                    const pos = actionSettings.positions[name];
+                    layer.style.left = (Math.max(0, Math.min(1, pos.x)) * 100) + "%";
+                    layer.style.top = (Math.max(0, Math.min(1, pos.y)) * 100) + "%";
+                    layer.style.right = "auto";
+                    layer.style.bottom = "auto";
+                }
+                padLayer.style.justifyContent = "flex-start";
+                actionLayer.style.justifyContent = "flex-start";
+            } else {
+                padLayer.style.left = actionSettings.leftHanded ? "auto" : "0";
+                padLayer.style.right = actionSettings.leftHanded ? "0" : "0";
+                padLayer.style.justifyContent = actionSettings.leftHanded ? "flex-end" : "space-between";
+                actionLayer.style.left = actionSettings.leftHanded ? "18px" : "auto";
+                actionLayer.style.right = actionSettings.leftHanded ? "auto" : "18px";
+                actionLayer.style.justifyContent = actionSettings.leftHanded ? "flex-start" : "flex-end";
+                padLayer.style.top = "auto";
+                actionLayer.style.top = "auto";
+                padLayer.style.bottom = "calc(var(--mana-keyboard-inset,0px) + 62px + env(safe-area-inset-bottom))";
+                actionLayer.style.bottom = "calc(var(--mana-keyboard-inset,0px) + 62px + env(safe-area-inset-bottom))";
+            }
+        };
         const persistActions = () => {
             try { localStorage.setItem("manaMobileActions", JSON.stringify(actionSettings)); } catch (_) {}
         };
-        // Save the upgraded six-button default so it is only applied once.
+        const updatePortraitTip = () => {
+            const landscape = window.matchMedia("(orientation: landscape)").matches;
+            portraitTip.style.display = actionSettings.portraitRecommend && landscape ? "block" : "none";
+        };
+        window.addEventListener("orientationchange", updatePortraitTip);
+        window.addEventListener("resize", updatePortraitTip);
+        updatePortraitTip();
+        // Save migrated settings so the six-button default is only applied once.
         persistActions();
         renderActions();
 
         const editor = document.createElement("div");
         editor.id = "mana-action-editor";
-        editor.innerHTML = '<div class="panel" role="dialog" aria-modal="true" aria-label="Overlay settings"><h2>Overlay settings</h2><div class="hint">Choose 4 or 6 buttons, set their labels and keyboard keys, and adjust how visible the controls are.</div><div class="field"><label for="mana-action-count">Number of buttons</label><select id="mana-action-count"><option value="4">4 buttons</option><option value="6">6 buttons</option></select></div><div class="settings-fields"></div><div class="field"><label for="mana-action-size">Button size</label><select id="mana-action-size"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></div><div class="field"><label for="mana-overlay-opacity">Overlay opacity</label><input id="mana-overlay-opacity" type="range" min="25" max="100" step="5" value="85"></div><div class="hint">Lower opacity makes the joystick and action buttons more transparent.</div><div class="row"><button type="button" class="reset">Reset</button><button type="button" class="cancel">Cancel</button><button type="button" class="save">Save</button></div></div>';
+        editor.innerHTML = '<div class="panel" role="dialog" aria-modal="true" aria-label="Overlay settings"><h2>Overlay settings</h2><div class="hint">Choose 4 or 6 buttons, set their labels and keyboard keys, and adjust how visible the controls are.</div><div class="field"><label for="mana-action-count">Number of buttons</label><select id="mana-action-count"><option value="4">4 buttons</option><option value="6">6 buttons</option></select></div><div class="settings-fields"></div><div class="field"><label for="mana-action-size">Button size</label><select id="mana-action-size"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></div><div class="field"><label for="mana-overlay-opacity">Overlay opacity</label><input id="mana-overlay-opacity" type="range" min="25" max="100" step="5" value="85"></div><div class="field"><label for="mana-left-handed">Left-handed layout</label><input id="mana-left-handed" type="checkbox"></div><div class="field"><label for="mana-portrait-recommend">Recommend portrait mode</label><input id="mana-portrait-recommend" type="checkbox" checked></div><div class="hint">Move controls lets you drag the joystick and action buttons to your preferred positions. Tap Done moving when finished.</div><div class="row"><button type="button" class="arrange-from-settings">Move controls</button><button type="button" class="reset">Reset</button><button type="button" class="cancel">Cancel</button><button type="button" class="save">Save</button></div></div>';
         document.body.appendChild(editor);
         const fields = editor.querySelector(".settings-fields");
         // Capture keyboard events before the game canvas/SDL handlers. Some
@@ -342,10 +390,68 @@
             renderEditorFields(actionSettings.count);
             editor.querySelector("#mana-action-size").value = actionSettings.size;
             editor.querySelector("#mana-overlay-opacity").value = String(actionSettings.opacity);
+            editor.querySelector("#mana-left-handed").checked = actionSettings.leftHanded;
+            editor.querySelector("#mana-portrait-recommend").checked = actionSettings.portraitRecommend;
             editor.classList.add("open");
             releaseAll();
         };
         editButton.addEventListener("click", openEditor);
+        const startArrange = () => {
+            editor.classList.remove("open");
+            document.body.classList.add("mana-arranging");
+            arrangeButton.textContent = "Done";
+            arrangeButton.title = "Finish moving controls";
+            releaseAll();
+        };
+        const stopArrange = () => {
+            document.body.classList.remove("mana-arranging");
+            arrangeButton.textContent = "Move";
+            arrangeButton.title = "Move controls";
+            persistActions();
+        };
+        arrangeButton.addEventListener("click", () => {
+            if (document.body.classList.contains("mana-arranging")) stopArrange();
+            else startArrange();
+        });
+        editor.querySelector(".arrange-from-settings").addEventListener("click", startArrange);
+        const makeDraggable = (layer, name) => {
+            let drag = null;
+            layer.addEventListener("pointerdown", event => {
+                if (!document.body.classList.contains("mana-arranging")) return;
+                event.preventDefault();
+                event.stopPropagation();
+                const rect = layer.getBoundingClientRect();
+                drag = { id: event.pointerId, dx: event.clientX - rect.left, dy: event.clientY - rect.top };
+                try { layer.setPointerCapture(event.pointerId); } catch (_) {}
+            }, true);
+            layer.addEventListener("pointermove", event => {
+                if (!drag || event.pointerId !== drag.id) return;
+                event.preventDefault();
+                event.stopPropagation();
+                const rect = layer.getBoundingClientRect();
+                const maxX = Math.max(0, window.innerWidth - rect.width);
+                const maxY = Math.max(0, window.innerHeight - rect.height);
+                const x = Math.max(0, Math.min(maxX, event.clientX - drag.dx));
+                const y = Math.max(0, Math.min(maxY, event.clientY - drag.dy));
+                layer.style.left = x + "px";
+                layer.style.top = y + "px";
+                layer.style.right = "auto";
+                layer.style.bottom = "auto";
+                actionSettings.positions = actionSettings.positions || {};
+                actionSettings.positions[name] = { x: x / Math.max(1, window.innerWidth), y: y / Math.max(1, window.innerHeight) };
+                layer.style.justifyContent = "flex-start";
+            }, true);
+            const endDrag = event => {
+                if (!drag || event.pointerId !== drag.id) return;
+                drag = null;
+                event.stopPropagation();
+                persistActions();
+            };
+            layer.addEventListener("pointerup", endDrag, true);
+            layer.addEventListener("pointercancel", endDrag, true);
+        };
+        makeDraggable(controls, "pad");
+        makeDraggable(actionControls, "actions");
         const opacityInput = editor.querySelector("#mana-overlay-opacity");
         opacityInput.addEventListener("input", () => controls.style.setProperty("--mana-control-opacity", Number(opacityInput.value) / 100));
         editor.querySelector(".cancel").addEventListener("click", () => { editor.classList.remove("open"); renderActions(); });
@@ -353,24 +459,31 @@
             renderEditorFields(Number(countSelect.value), actionDefaults);
             editor.querySelector("#mana-action-size").value = "medium";
             opacityInput.value = "85";
+            editor.querySelector("#mana-left-handed").checked = false;
+            editor.querySelector("#mana-portrait-recommend").checked = true;
             controls.style.setProperty("--mana-control-opacity", 0.85);
         });
         editor.querySelector(".save").addEventListener("click", () => {
             const next = readEditorFields();
             actionSettings = {
-                version: 2,
+                version: 3,
                 buttons: next,
                 count: Number(countSelect.value) === 6 ? 6 : 4,
                 size: editor.querySelector("#mana-action-size").value,
                 opacity: Math.max(25, Math.min(100, Number(opacityInput.value) || 85)),
-                overlayVisible: actionSettings.overlayVisible
+                overlayVisible: actionSettings.overlayVisible,
+                leftHanded: editor.querySelector("#mana-left-handed").checked,
+                portraitRecommend: editor.querySelector("#mana-portrait-recommend").checked,
+                positions: actionSettings.positions
             };
             persistActions();
             renderActions();
             editor.classList.remove("open");
+            updatePortraitTip();
         });
         editor.addEventListener("pointerdown", event => { if (event.target === editor) editor.classList.remove("open"); });
         window.addEventListener("blur", releaseAll);
+        window.addEventListener("resize", () => { if (actionSettings.positions) applyControlPositions(); });
         document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); });
 
         window.manaMobileInput = {
