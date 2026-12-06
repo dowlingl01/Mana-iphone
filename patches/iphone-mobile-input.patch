@@ -175,8 +175,8 @@ diff --git a/src/gui/chatwindow.cpp b/src/gui/chatwindow.cpp
      mChatInput->setVisible(true);
      mChatInput->requestFocus();
 +#ifdef __EMSCRIPTEN__
-+    // Keep chat visible above the iOS keyboard and activate the chat input.
-+    setPosition(0, 0);
++    // Keep chat clear of the top game controls while remaining above the keyboard.
++    setPosition(0, 58);
 +    EM_ASM({ if (window.manaMobileInput) window.manaMobileInput.showChat(); });
 +#endif
      return true;
