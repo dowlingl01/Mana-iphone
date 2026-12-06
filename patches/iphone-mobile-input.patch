@@ -175,9 +175,9 @@ diff --git a/src/gui/chatwindow.cpp b/src/gui/chatwindow.cpp
      mChatInput->setVisible(true);
      mChatInput->requestFocus();
 +#ifdef __EMSCRIPTEN__
-+    // The chat input can be focused by the T shortcut without a touch event.
-+    // Explicitly activate the browser text field so iOS opens its keyboard.
-+    EM_ASM({ if (window.manaMobileInput) window.manaMobileInput.show(0); });
++    // Keep chat visible above the iOS keyboard and activate the chat input.
++    setPosition(0, 0);
++    EM_ASM({ if (window.manaMobileInput) window.manaMobileInput.showChat(); });
 +#endif
      return true;
  }
