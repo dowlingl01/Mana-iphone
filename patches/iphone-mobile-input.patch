@@ -152,44 +152,6 @@ diff --git a/src/gui/setup.cpp b/src/gui/setup.cpp
 +    const int mobileWidth = graphics->getWidth() * 2;
 +    setSize(mobileWidth, getHeight());
 +    // Keep the left resize edge visible; the right side extends off-screen.
-    setPosition(graphics->getWidth() / 4, getY());
++    setPosition(graphics->getWidth() / 4, getY());
 +#endif
  }
-
-diff --git a/src/gui/widgets/window.cpp b/src/gui/widgets/window.cpp
---- a/src/gui/widgets/window.cpp
-+++ b/src/gui/widgets/window.cpp
-@@ -443,10 +443,14 @@ void Window::mouseDragged(gcn::MouseEvent &event)
--        if (newDim.x + newDim.width > graphics->getWidth())
-+        // The mobile Setup window intentionally extends beyond the logical
-+        // screen so its settings can be viewed at a readable width.
-+#ifdef __EMSCRIPTEN__
-+        if (mWindowName != "Setup" &&
-+            newDim.x + newDim.width > graphics->getWidth())
-+#else
-+        if (newDim.x + newDim.width > graphics->getWidth())
-+#endif
-         {
-             newDim.width = graphics->getWidth() - newDim.x;
-         }
-@@ -1010,6 +1010,14 @@ void Window::ensureOnScreen()
- 
-     gcn::Rectangle dim = getDimension();
- 
-+#ifdef __EMSCRIPTEN__
-+    if (mWindowName == "Setup")
-+    {
-+        // Keep the left edge accessible for horizontal resizing.
-+        dim.x = std::max(0, dim.x);
-+    }
-+    else
-+#endif
-+    {
-     // Check the left and bottom screen boundaries
-     dim.x = std::min(graphics->getWidth() - dim.width, dim.x);
- 
-@@ -1020,6 +1028,7 @@ void Window::ensureOnScreen()
-     // But never allow the windows to disappear in to the right and top
-     dim.x = std::max(0, dim.x);
-+    }
-     dim.y = std::max(0, dim.y);
