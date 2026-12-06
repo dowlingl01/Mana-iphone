@@ -81,15 +81,6 @@ diff --git a/src/gui/widgets/textfield.cpp b/src/gui/widgets/textfield.cpp
  void TextField::draw(gcn::Graphics *graphics)
  {
      if (getFrameSize() == 0)
-diff --git a/src/gui/chatwindow.cpp b/src/gui/chatwindow.cpp
---- a/src/gui/chatwindow.cpp
-+++ b/src/gui/chatwindow.cpp
-@@ -58,3 +58,3 @@
--class ChatInput : public TextField, public gcn::FocusListener
-+class ChatInput : public TextField
- {
-     public:
-
 diff --git a/src/video.cpp b/src/video.cpp
 --- a/src/video.cpp
 +++ b/src/video.cpp
