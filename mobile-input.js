@@ -16,7 +16,7 @@
         // Mobile text-entry bridge (kept compatible with the working login fix).
         const bar = document.createElement("div");
         bar.id = "mana-mobile-input";
-        bar.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:2147483647;display:none;box-sizing:border-box;padding:7px 10px calc(7px + env(safe-area-inset-bottom));background:rgba(24,24,28,.96);border-top:1px solid rgba(255,255,255,.25);font:14px -apple-system,BlinkMacSystemFont,sans-serif;";
+        bar.style.cssText = "position:fixed;left:0;right:0;bottom:var(--mana-keyboard-inset,0px);z-index:2147483647;display:none;box-sizing:border-box;padding:7px 10px calc(7px + env(safe-area-inset-bottom));background:rgba(24,24,28,.96);border-top:1px solid rgba(255,255,255,.25);font:14px -apple-system,BlinkMacSystemFont,sans-serif;";
         const input = document.createElement("input");
         input.type = "text";
         input.autocomplete = "off";
@@ -90,7 +90,7 @@
           </div>`;
         const style = document.createElement("style");
         style.textContent = `
-          #mana-touch-controls{position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;align-items:flex-end;justify-content:space-between;padding:0 18px;box-sizing:border-box;pointer-events:none;user-select:none;-webkit-user-select:none;touch-action:none}
+          #mana-touch-controls{position:fixed;left:0;right:0;bottom:calc(var(--mana-keyboard-inset,0px) + 62px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;align-items:flex-end;justify-content:space-between;padding:0 18px;box-sizing:border-box;pointer-events:none;user-select:none;-webkit-user-select:none;touch-action:none}
           #mana-touch-controls button{appearance:none;-webkit-appearance:none;border:1px solid rgba(255,255,255,.48);background:rgba(25,29,36,.66);color:#fff;text-shadow:0 1px 3px #000;box-shadow:0 2px 8px rgba(0,0,0,.35);font:600 23px -apple-system,BlinkMacSystemFont,sans-serif;display:flex;align-items:center;justify-content:center;padding:0;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent}
           #mana-touch-controls button:active,#mana-touch-controls button.mana-pressed{background:rgba(95,145,210,.82);transform:scale(.96)}
           .mana-pad{position:relative;width:150px;height:150px;pointer-events:none}
@@ -113,7 +113,7 @@
           #mana-action-editor .row{display:flex;gap:8px;margin-top:15px}
           #mana-action-editor .row button{flex:1;height:40px;border-radius:8px;border:1px solid #888;background:#3a4658;color:#fff;font-weight:600}
           #mana-action-editor .hint{font-size:12px;color:#bbb;line-height:1.4}
-          body.mana-mobile-typing #mana-touch-controls{display:none}
+          body.mana-mobile-typing:not(.mana-mobile-chatting) #mana-touch-controls{display:none}
         `;
         document.head.appendChild(style);
         document.body.appendChild(controls);
