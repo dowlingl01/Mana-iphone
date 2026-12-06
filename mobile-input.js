@@ -109,6 +109,7 @@
           #mana-action-controls{position:fixed;right:18px;bottom:calc(var(--mana-keyboard-inset,0px) + 62px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;align-items:flex-end;justify-content:flex-end;pointer-events:none;user-select:none;-webkit-user-select:none}
           .mana-actions{display:grid;grid-template-columns:repeat(2,var(--mana-action-size,54px));gap:10px;pointer-events:auto;visibility:visible}
           .mana-actions button{width:var(--mana-action-size,54px);height:var(--mana-action-size,54px);border-radius:50%;font-size:clamp(14px,3.5vw,20px);text-align:center;line-height:1.1;pointer-events:auto!important;background:rgba(25,29,36,.88)}
+          .mana-actions button.mana-individually-positioned{position:fixed;margin:0;z-index:2147483002}
           .mana-pad,.mana-actions{opacity:var(--mana-control-opacity,1);transition:opacity .15s ease}
           #mana-touch-controls.mana-overlay-hidden .mana-pad,#mana-action-controls.mana-overlay-hidden .mana-actions{visibility:hidden;pointer-events:none}
           #mana-overlay-toolbar{position:fixed;right:18px;bottom:calc(var(--mana-keyboard-inset,0px) + 62px + env(safe-area-inset-bottom) + 3 * var(--mana-action-size,54px) + 24px);z-index:2147483001;display:flex;align-items:center;gap:8px;pointer-events:auto;user-select:none;-webkit-user-select:none}
@@ -259,6 +260,43 @@
         portraitTip.innerHTML = 'Portrait mode is recommended for phone play <button type="button">Dismiss</button>';
         document.body.appendChild(portraitTip);
         portraitTip.querySelector("button").addEventListener("click", () => { portraitTip.style.display = "none"; });
+        function makeDraggable(layer, name) {
+            let drag = null;
+            layer.addEventListener("pointerdown", event => {
+                if (!document.body.classList.contains("mana-arranging")) return;
+                event.preventDefault();
+                event.stopPropagation();
+                const rect = layer.getBoundingClientRect();
+                drag = { id: event.pointerId, dx: event.clientX - rect.left, dy: event.clientY - rect.top };
+                try { layer.setPointerCapture(event.pointerId); } catch (_) {}
+            }, true);
+            layer.addEventListener("pointermove", event => {
+                if (!drag || event.pointerId !== drag.id) return;
+                event.preventDefault();
+                event.stopPropagation();
+                const rect = layer.getBoundingClientRect();
+                const maxX = Math.max(0, window.innerWidth - rect.width);
+                const maxY = Math.max(0, window.innerHeight - rect.height);
+                const x = Math.max(0, Math.min(maxX, event.clientX - drag.dx));
+                const y = Math.max(0, Math.min(maxY, event.clientY - drag.dy));
+                layer.style.left = x + "px";
+                layer.style.top = y + "px";
+                layer.style.right = "auto";
+                layer.style.bottom = "auto";
+                if (name.startsWith("button-")) layer.classList.add("mana-individually-positioned");
+                actionSettings.positions = actionSettings.positions || {};
+                actionSettings.positions[name] = { x: x / Math.max(1, window.innerWidth), y: y / Math.max(1, window.innerHeight) };
+                layer.style.justifyContent = "flex-start";
+            }, true);
+            const endDrag = event => {
+                if (!drag || event.pointerId !== drag.id) return;
+                drag = null;
+                event.stopPropagation();
+                persistActions();
+            };
+            layer.addEventListener("pointerup", endDrag, true);
+            layer.addEventListener("pointercancel", endDrag, true);
+        }
         const sizePixels = { small: 44, medium: 54, large: 66 };
         const renderActions = () => {
             actionArea.innerHTML = "";
@@ -280,6 +318,15 @@
                 button.title = cfg.label + " (" + cfg.key + ")";
                 button.dataset.actionIndex = String(index);
                 actionArea.appendChild(button);
+                const savedButtonPosition = actionSettings.positions && actionSettings.positions["button-" + index];
+                if (savedButtonPosition && Number.isFinite(savedButtonPosition.x) && Number.isFinite(savedButtonPosition.y)) {
+                    button.classList.add("mana-individually-positioned");
+                    button.style.left = (Math.max(0, Math.min(1, savedButtonPosition.x)) * 100) + "%";
+                    button.style.top = (Math.max(0, Math.min(1, savedButtonPosition.y)) * 100) + "%";
+                    button.style.right = "auto";
+                    button.style.bottom = "auto";
+                }
+                makeDraggable(button, "button-" + index);
                 bindHoldButton(button, () => cfg.key);
             });
         };
@@ -425,42 +472,7 @@
                 startArrange();
             }
         });
-        const makeDraggable = (layer, name) => {
-            let drag = null;
-            layer.addEventListener("pointerdown", event => {
-                if (!document.body.classList.contains("mana-arranging")) return;
-                event.preventDefault();
-                event.stopPropagation();
-                const rect = layer.getBoundingClientRect();
-                drag = { id: event.pointerId, dx: event.clientX - rect.left, dy: event.clientY - rect.top };
-                try { layer.setPointerCapture(event.pointerId); } catch (_) {}
-            }, true);
-            layer.addEventListener("pointermove", event => {
-                if (!drag || event.pointerId !== drag.id) return;
-                event.preventDefault();
-                event.stopPropagation();
-                const rect = layer.getBoundingClientRect();
-                const maxX = Math.max(0, window.innerWidth - rect.width);
-                const maxY = Math.max(0, window.innerHeight - rect.height);
-                const x = Math.max(0, Math.min(maxX, event.clientX - drag.dx));
-                const y = Math.max(0, Math.min(maxY, event.clientY - drag.dy));
-                layer.style.left = x + "px";
-                layer.style.top = y + "px";
-                layer.style.right = "auto";
-                layer.style.bottom = "auto";
-                actionSettings.positions = actionSettings.positions || {};
-                actionSettings.positions[name] = { x: x / Math.max(1, window.innerWidth), y: y / Math.max(1, window.innerHeight) };
-                layer.style.justifyContent = "flex-start";
-            }, true);
-            const endDrag = event => {
-                if (!drag || event.pointerId !== drag.id) return;
-                drag = null;
-                event.stopPropagation();
-                persistActions();
-            };
-            layer.addEventListener("pointerup", endDrag, true);
-            layer.addEventListener("pointercancel", endDrag, true);
-        };
+
         makeDraggable(controls, "pad");
         makeDraggable(actionControls, "actions");
         makeDraggable(toolbar, "toolbar");
