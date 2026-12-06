@@ -374,3 +374,5 @@
         document.addEventListener("DOMContentLoaded", install, { once: true });
     else install();
 })();
+
+// Redeploy trigger: republish the current mobile controls build.
