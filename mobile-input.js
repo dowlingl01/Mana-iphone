@@ -127,7 +127,7 @@
           #mana-action-editor .row{display:flex;gap:8px;margin-top:15px}
           #mana-action-editor .row button{flex:1;height:40px;border-radius:8px;border:1px solid #888;background:#3a4658;color:#fff;font-weight:600}
           #mana-action-editor .hint{font-size:12px;color:#bbb;line-height:1.4}
-          body.mana-mobile-typing:not(.mana-mobile-chatting) #mana-touch-controls,body.mana-mobile-typing:not(.mana-mobile-chatting) #mana-action-controls{display:none}
+          /* Keep the joystick and action buttons visible during text entry; the toolbar remains independent. */
         `;
         document.head.appendChild(style);
         document.body.appendChild(controls);
