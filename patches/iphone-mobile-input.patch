@@ -208,3 +208,23 @@ diff --git a/src/gui/chatwindow.cpp b/src/gui/chatwindow.cpp
  {
      return mChatInput->isFocused();
  }
+
+diff --git a/src/gui/windowmenu.cpp b/src/gui/windowmenu.cpp
+--- a/src/gui/windowmenu.cpp
++++ b/src/gui/windowmenu.cpp
+@@ -67,7 +67,12 @@ WindowMenu::WindowMenu()
+     addWindowButton(N_("Setup"), setupWindow, x, h,
+                     "button-icon-setup.png",
+                     KeyboardConfig::KEY_WINDOW_SETUP);
+ 
+-    setDimension(gcn::Rectangle(graphics->getWidth() - x, 3,
++#ifdef __EMSCRIPTEN__
++    // Lower the top-right icon row on mobile to keep it clear of overlapping UI.
++    constexpr int topOffset = 24;
++#else
++    constexpr int topOffset = 3;
++#endif
++    setDimension(gcn::Rectangle(graphics->getWidth() - x, topOffset,
+                                 x - 3, h));
+     setVisible(true);
+ }
