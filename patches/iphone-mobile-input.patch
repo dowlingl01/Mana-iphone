@@ -110,8 +110,8 @@ diff --git a/src/gui/setup.cpp b/src/gui/setup.cpp
  
 +#ifdef __EMSCRIPTEN__
 +    // Use a compact two-column layout and the full available screen on mobile.
-+    place(0, 5, new Button(_("Apply"), "Apply", this));
-+    place(1, 5, new Button(_("Cancel"), "Cancel", this));
++    place(3, 5, new Button(_("Apply"), "Apply", this));
++    place(4, 5, new Button(_("Cancel"), "Cancel", this));
 +#else
      place(2, 5, mResetWindows);
      place(3, 5, new Button(_("Apply"), "Apply", this));
@@ -124,7 +124,7 @@ diff --git a/src/gui/setup.cpp b/src/gui/setup.cpp
          panel->addTab(tab->getName(), tab.get());
  
 +#ifdef __EMSCRIPTEN__
-+    place(0, 0, panel, 2, 5);
++    place(0, 0, panel, 5, 5);
 +#else
      place(0, 0, panel, 5, 5);
      place(0, 5, new Label(FULL_VERSION));
