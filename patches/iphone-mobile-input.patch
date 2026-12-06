@@ -181,3 +181,18 @@ diff --git a/src/gui/chatwindow.cpp b/src/gui/chatwindow.cpp
 +#endif
      return true;
  }
+
+diff --git a/src/game.cpp b/src/game.cpp
+--- a/src/game.cpp
++++ b/src/game.cpp
+@@ -437,7 +437,8 @@ bool Game::keyDownEvent(SDL_KeyboardEvent &event)
+             else if (dialog)
+                 dialog->action(gcn::ActionEvent(nullptr, "ok"));
+         }
+-        if (keyboard.isKeyActive(KeyboardConfig::KEY_TOGGLE_CHAT))
++        if (keyboard.isKeyActive(KeyboardConfig::KEY_TOGGLE_CHAT) ||
++            keyboard.getKeyIndex(event.keysym.sym) == KeyboardConfig::KEY_TOGGLE_CHAT)
+         {
+             if (chatWindow->requestChatFocus())
+                 return true;
+         }
