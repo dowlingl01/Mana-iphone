@@ -13,18 +13,18 @@
             if (typeof fn === "function") fn(...args);
         };
 
-        // Mobile text-entry bridge (kept compatible with the working login fix).
+        // Invisible native input bridge: iOS needs a real focused HTML input
+        // to open its keyboard, but the player should not see a second text field.
         const bar = document.createElement("div");
         bar.id = "mana-mobile-input";
-        bar.style.cssText = "position:fixed;left:0;right:0;bottom:var(--mana-keyboard-inset,0px);z-index:2147483647;display:none;box-sizing:border-box;padding:7px 10px calc(7px + env(safe-area-inset-bottom));background:rgba(24,24,28,.96);border-top:1px solid rgba(255,255,255,.25);font:14px -apple-system,BlinkMacSystemFont,sans-serif;";
+        bar.style.cssText = "position:fixed;left:0;bottom:0;width:1px;height:1px;z-index:2147483647;display:none;overflow:hidden;opacity:0.01;pointer-events:none;";
         const input = document.createElement("input");
         input.type = "text";
         input.autocomplete = "off";
         input.autocapitalize = "none";
         input.spellcheck = false;
-        input.placeholder = "Tap here to type into the selected game field";
-        input.setAttribute("aria-label", "Type into the selected game field");
-        input.style.cssText = "display:block;box-sizing:border-box;width:100%;height:42px;padding:0 12px;border:1px solid #888;border-radius:7px;background:#fff;color:#111;font:16px -apple-system,BlinkMacSystemFont,sans-serif;outline:none;";
+        input.setAttribute("aria-label", "Game text entry");
+        input.style.cssText = "position:fixed;left:0;bottom:0;box-sizing:border-box;width:1px;height:1px;padding:0;border:0;border-radius:0;background:transparent;color:transparent;caret-color:transparent;font:16px -apple-system,BlinkMacSystemFont,sans-serif;outline:none;opacity:0.01;";
         bar.appendChild(input);
         document.body.appendChild(bar);
 
@@ -536,15 +536,13 @@
             show(password) {
                 document.body.classList.remove("mana-mobile-chatting");
                 input.type = password ? "password" : "text";
-                input.placeholder = password ? "Tap here to enter the selected password" : "Tap here to enter the selected text";
                 document.body.classList.add("mana-mobile-typing");
                 bar.style.display = "block";
-                // Focus in the same user-gesture call so iOS presents its keyboard.
+                // Focus the invisible native input in the same tap call so iOS opens its keyboard.
                 input.focus();
             },
             showChat() {
                 input.type = "text";
-                input.placeholder = "Tap here to enter chat message";
                 document.body.classList.add("mana-mobile-typing", "mana-mobile-chatting");
                 bar.style.display = "block";
                 updateKeyboardInset();
