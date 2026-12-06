@@ -196,3 +196,23 @@ diff --git a/src/game.cpp b/src/game.cpp
              if (chatWindow->requestChatFocus())
                  return true;
          }
+
+diff --git a/src/gui/chatwindow.cpp b/src/gui/chatwindow.cpp
+--- a/src/gui/chatwindow.cpp
++++ b/src/gui/chatwindow.cpp
+@@ -229,6 +229,12 @@ bool ChatWindow::requestChatFocus()
+     return true;
+ }
+ 
++#ifdef __EMSCRIPTEN__
++extern "C" EMSCRIPTEN_KEEPALIVE void manaMobileOpenChat()
++{
++    if (chatWindow)
++        chatWindow->requestChatFocus();
++}
++#endif
++
+ bool ChatWindow::isInputFocused() const
+ {
+     return mChatInput->isFocused();
+ }
