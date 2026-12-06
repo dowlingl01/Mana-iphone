@@ -96,10 +96,7 @@
             </div>
             <div class="mana-pad-centre" aria-hidden="true"></div>
           </div>
-          <div class="mana-action-wrap">
-            <div class="mana-actions" aria-label="Action buttons"></div>
-            <div class="mana-toolbar"><button class="mana-edit" type="button" aria-label="Edit overlay settings" title="Overlay settings">⚙</button><button class="mana-toggle" type="button" aria-label="Hide controls" title="Hide controls">Hide</button></div>
-          </div>`;
+          <div class="mana-action-wrap"><div class="mana-actions" aria-label="Action buttons"></div></div>`;
         const style = document.createElement("style");
         style.textContent = `
           #mana-touch-controls{position:fixed;left:0;right:0;bottom:calc(var(--mana-keyboard-inset,0px) + 62px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;align-items:flex-end;justify-content:space-between;padding:0 18px;box-sizing:border-box;pointer-events:none;user-select:none;-webkit-user-select:none;touch-action:none}
@@ -115,9 +112,10 @@
           .mana-actions button{width:var(--mana-action-size,54px);height:var(--mana-action-size,54px);border-radius:50%;font-size:clamp(14px,3.5vw,20px);text-align:center;line-height:1.1;pointer-events:auto!important;visibility:visible;opacity:1;background:rgba(25,29,36,.88)}
           .mana-pad,.mana-actions{opacity:var(--mana-control-opacity,1);transition:opacity .15s ease}
           #mana-touch-controls.mana-overlay-hidden .mana-pad,#mana-touch-controls.mana-overlay-hidden .mana-actions{visibility:hidden;pointer-events:none}
-          .mana-toolbar{display:flex;align-items:center;gap:8px;pointer-events:auto}
-          .mana-edit{width:36px;height:36px;border-radius:50%;font-size:19px!important;pointer-events:auto!important}
-          .mana-toggle{min-width:54px;height:36px;border-radius:18px;font-size:12px!important;padding:0 9px!important;pointer-events:auto!important}
+          #mana-overlay-toolbar{position:fixed;right:18px;bottom:calc(var(--mana-keyboard-inset,0px) + 62px + env(safe-area-inset-bottom) + 3 * var(--mana-action-size,54px) + 24px);z-index:2147483001;display:flex;align-items:center;gap:8px;pointer-events:auto;user-select:none;-webkit-user-select:none}
+          #mana-overlay-toolbar button{appearance:none;-webkit-appearance:none;border:1px solid rgba(255,255,255,.48);background:rgba(25,29,36,.78);color:#fff;text-shadow:0 1px 3px #000;box-shadow:0 2px 8px rgba(0,0,0,.35);font:600 13px -apple-system,BlinkMacSystemFont,sans-serif;display:flex;align-items:center;justify-content:center;height:36px;padding:0 10px;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+          #mana-overlay-toolbar .mana-edit{width:36px;padding:0;border-radius:50%;font-size:19px}
+          #mana-overlay-toolbar .mana-toggle{min-width:54px;border-radius:18px}
           #mana-action-editor{position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;background:rgba(0,0,0,.72);font:15px -apple-system,BlinkMacSystemFont,sans-serif;color:#fff;pointer-events:auto;touch-action:pan-y;-webkit-user-select:text;user-select:text}
           #mana-action-editor.open{display:flex}
           #mana-action-editor .panel{width:min(100%,390px);max-height:85vh;overflow:auto;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:#20242c;border:1px solid #777;border-radius:14px;padding:16px;box-sizing:border-box;box-shadow:0 8px 30px #000}
@@ -134,6 +132,12 @@
         `;
         document.head.appendChild(style);
         document.body.appendChild(controls);
+        // Keep the settings and Show/Hide controls outside the gameplay overlay
+        // so they remain available even while the game temporarily hides touch controls.
+        const toolbar = document.createElement("div");
+        toolbar.id = "mana-overlay-toolbar";
+        toolbar.innerHTML = '<button class="mana-edit" type="button" aria-label="Edit overlay settings" title="Overlay settings">⚙</button><button class="mana-toggle" type="button" aria-label="Hide controls" title="Hide controls">Hide</button>';
+        document.body.appendChild(toolbar);
 
         const releaseAll = () => {
             for (const key of [...heldKeys.keys()]) keyUp(key);
@@ -237,7 +241,7 @@
             }
         } catch (_) {}
         const actionArea = controls.querySelector(".mana-actions");
-        const toggleButton = controls.querySelector(".mana-toggle");
+        const toggleButton = toolbar.querySelector(".mana-toggle");
         const sizePixels = { small: 44, medium: 54, large: 66 };
         const renderActions = () => {
             actionArea.innerHTML = "";
@@ -290,7 +294,7 @@
         });
         editor.addEventListener("touchstart", event => event.stopPropagation(), { passive: true });
         editor.addEventListener("touchend", event => event.stopPropagation(), { passive: true });
-        const editButton = controls.querySelector(".mana-edit");
+        const editButton = toolbar.querySelector(".mana-edit");
         toggleButton.addEventListener("click", () => {
             actionSettings.overlayVisible = !actionSettings.overlayVisible;
             persistActions();
