@@ -81,90 +81,17 @@ diff --git a/src/gui/widgets/textfield.cpp b/src/gui/widgets/textfield.cpp
  void TextField::draw(gcn::Graphics *graphics)
  {
      if (getFrameSize() == 0)
-diff --git a/src/gui/sdlinput.cpp b/src/gui/sdlinput.cpp
---- a/src/gui/sdlinput.cpp
-+++ b/src/gui/sdlinput.cpp
-@@ -66,6 +66,10 @@
- 
- #include <guichan/exception.hpp>
- 
-+#ifdef __EMSCRIPTEN__
-+#include <emscripten.h>
-+#endif
-+
- SDLInput::SDLInput() = default;
- 
- bool SDLInput::isKeyQueueEmpty()
-@@ -412,3 +416,57 @@
- 
-     return value;
- }
-+
-+#ifdef __EMSCRIPTEN__
-+namespace
-+{
-+void pushMobileKey(SDL_Keycode key)
-+{
-+    SDL_Event event{};
-+    event.type = SDL_KEYDOWN;
-+    event.key.state = SDL_PRESSED;
-+    event.key.repeat = 0;
-+    event.key.keysym.sym = key;
-+    SDL_PushEvent(&event);
-+}
-+}
-+
-+extern "C"
-+{
-+EMSCRIPTEN_KEEPALIVE void mana_web_text_input_codepoint(unsigned int codepoint)
-+{
-+    char utf8[5] = {};
-+    if (codepoint <= 0x7f)
-+        utf8[0] = static_cast<char>(codepoint);
-+    else if (codepoint <= 0x7ff)
-+    {
-+        utf8[0] = static_cast<char>(0xc0 | (codepoint >> 6));
-+        utf8[1] = static_cast<char>(0x80 | (codepoint & 0x3f));
-+    }
-+    else if (codepoint <= 0xffff)
-+    {
-+        utf8[0] = static_cast<char>(0xe0 | (codepoint >> 12));
-+        utf8[1] = static_cast<char>(0x80 | ((codepoint >> 6) & 0x3f));
-+        utf8[2] = static_cast<char>(0x80 | (codepoint & 0x3f));
-+    }
-+    else if (codepoint <= 0x10ffff)
-+    {
-+        utf8[0] = static_cast<char>(0xf0 | (codepoint >> 18));
-+        utf8[1] = static_cast<char>(0x80 | ((codepoint >> 12) & 0x3f));
-+        utf8[2] = static_cast<char>(0x80 | ((codepoint >> 6) & 0x3f));
-+        utf8[3] = static_cast<char>(0x80 | (codepoint & 0x3f));
-+    }
-+    else
-+        return;
-+
-+    SDL_Event event{};
-+    event.type = SDL_TEXTINPUT;
-+    SDL_strlcpy(event.text.text, utf8, sizeof(event.text.text));
-+    SDL_PushEvent(&event);
-+}
-+
-+EMSCRIPTEN_KEEPALIVE void mana_web_text_backspace()
-+{
-+    pushMobileKey(SDLK_BACKSPACE);
-+}
-+
-+EMSCRIPTEN_KEEPALIVE void mana_web_text_enter()
-+{
-+    pushMobileKey(SDLK_RETURN);
-+}
-+}
-+#endif
 diff --git a/src/gui/chatwindow.cpp b/src/gui/chatwindow.cpp
 --- a/src/gui/chatwindow.cpp
 +++ b/src/gui/chatwindow.cpp
-@@ -58,1 +58,1 @@
+@@ -55,7 +55,7 @@
+ /**
+  * The chat input hides when it loses focus. It is also invisible by default.
+  */
 -class ChatInput : public TextField, public gcn::FocusListener
 +class ChatInput : public TextField
+ {
+     public:
 
 diff --git a/src/video.cpp b/src/video.cpp
 --- a/src/video.cpp
