@@ -160,8 +160,7 @@ diff --git a/src/gui/setup.cpp b/src/gui/setup.cpp
 diff --git a/src/gui/widgets/window.cpp b/src/gui/widgets/window.cpp
 --- a/src/gui/widgets/window.cpp
 +++ b/src/gui/widgets/window.cpp
-@@ -462,7 +462,14 @@
-         }
+@@ -465,7 +465,14 @@
 -        if (newDim.x + newDim.width > graphics->getWidth())
 +        // The mobile Setup window intentionally extends beyond the logical
 +        // screen so its settings can be viewed at a readable width.
