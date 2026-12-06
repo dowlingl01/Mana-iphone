@@ -213,16 +213,18 @@
 
         const actionDefaults = [
             { label: "1", key: "1" }, { label: "2", key: "2" },
-            { label: "3", key: "3" }, { label: "4", key: "4" }
+            { label: "3", key: "3" }, { label: "4", key: "4" },
+            { label: "5", key: "5" }, { label: "6", key: "6" }
         ];
-        let actionSettings = { size: "medium", buttons: actionDefaults.map(x => ({...x})) };
+        let actionSettings = { size: "medium", count: 4, buttons: actionDefaults.map(x => ({...x})) };
         try {
             const saved = JSON.parse(localStorage.getItem("manaMobileActions") || "null");
-            if (saved && Array.isArray(saved.buttons) && saved.buttons.length === 4) {
-                actionSettings.buttons = saved.buttons.map((b, i) => ({
-                    label: String(b.label || actionDefaults[i].label).slice(0, 12),
-                    key: String(b.key || actionDefaults[i].key).slice(0, 20)
-                }));
+            if (saved && Array.isArray(saved.buttons) && saved.buttons.length >= 4) {
+                actionSettings.buttons = actionDefaults.map((fallback, i) => {
+                    const b = saved.buttons[i] || fallback;
+                    return { label: String(b.label || fallback.label).slice(0, 12), key: String(b.key || fallback.key).slice(0, 20) };
+                });
+                actionSettings.count = saved.count === 6 ? 6 : 4;
                 actionSettings.size = ["small", "medium", "large"].includes(saved.size) ? saved.size : "medium";
             }
         } catch (_) {}
@@ -231,7 +233,7 @@
         const renderActions = () => {
             actionArea.innerHTML = "";
             controls.style.setProperty("--mana-action-size", sizePixels[actionSettings.size] + "px");
-            actionSettings.buttons.forEach((cfg, index) => {
+            actionSettings.buttons.slice(0, actionSettings.count).forEach((cfg, index) => {
                 const button = document.createElement("button");
                 button.type = "button";
                 button.textContent = cfg.label;
@@ -249,7 +251,7 @@
 
         const editor = document.createElement("div");
         editor.id = "mana-action-editor";
-        editor.innerHTML = '<div class="panel" role="dialog" aria-modal="true" aria-label="Action button settings"><h2>Action button settings</h2><div class="hint">Choose the label shown on each button and the keyboard key it sends.</div><div class="settings-fields"></div><div class="field"><label for="mana-action-size">Button size</label><select id="mana-action-size"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></div><div class="row"><button type="button" class="reset">Reset</button><button type="button" class="cancel">Cancel</button><button type="button" class="save">Save</button></div></div>';
+        editor.innerHTML = '<div class="panel" role="dialog" aria-modal="true" aria-label="Action button settings"><h2>Action button settings</h2><div class="hint">Choose 4 or 6 buttons, then set the label and keyboard key for each one.</div><div class="field"><label for="mana-action-count">Number of buttons</label><select id="mana-action-count"><option value="4">4 buttons</option><option value="6">6 buttons</option></select></div><div class="settings-fields"></div><div class="field"><label for="mana-action-size">Button size</label><select id="mana-action-size"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></div><div class="row"><button type="button" class="reset">Reset</button><button type="button" class="cancel">Cancel</button><button type="button" class="save">Save</button></div></div>';
         document.body.appendChild(editor);
         const fields = editor.querySelector(".settings-fields");
         // Capture keyboard events before the game canvas/SDL handlers. Some
@@ -273,16 +275,37 @@
         editor.addEventListener("touchstart", event => event.stopPropagation(), { passive: true });
         editor.addEventListener("touchend", event => event.stopPropagation(), { passive: true });
         const editButton = controls.querySelector(".mana-edit");
-        const openEditor = () => {
+        const renderEditorFields = (count, values = actionSettings.buttons) => {
             fields.innerHTML = "";
-            actionSettings.buttons.forEach((cfg, index) => {
+            for (let index = 0; index < count; index++) {
+                const cfg = values[index] || actionDefaults[index];
                 const field = document.createElement("div");
                 field.className = "field";
                 field.innerHTML = '<div><label>Button ' + (index + 1) + ' label</label><input maxlength="12" aria-label="Button ' + (index + 1) + ' label"></div><div><label>Keyboard key</label><input maxlength="20" autocapitalize="off" aria-label="Button ' + (index + 1) + ' keyboard key"></div>';
                 field.querySelectorAll("input")[0].value = cfg.label;
                 field.querySelectorAll("input")[1].value = cfg.key;
                 fields.appendChild(field);
+            }
+        };
+        const readEditorFields = () => {
+            const values = actionSettings.buttons.map(b => ({...b}));
+            [...fields.querySelectorAll(".field")].forEach((field, i) => {
+                const inputs = field.querySelectorAll("input");
+                values[i] = {
+                    label: inputs[0].value.trim().slice(0, 12) || String(i + 1),
+                    key: inputs[1].value.trim().slice(0, 20) || String(i + 1)
+                };
             });
+            return values;
+        };
+        const countSelect = editor.querySelector("#mana-action-count");
+        countSelect.addEventListener("change", () => {
+            const values = readEditorFields();
+            renderEditorFields(Number(countSelect.value), values);
+        });
+        const openEditor = () => {
+            countSelect.value = String(actionSettings.count);
+            renderEditorFields(actionSettings.count);
             editor.querySelector("#mana-action-size").value = actionSettings.size;
             editor.classList.add("open");
             releaseAll();
@@ -290,19 +313,16 @@
         editButton.addEventListener("click", openEditor);
         editor.querySelector(".cancel").addEventListener("click", () => editor.classList.remove("open"));
         editor.querySelector(".reset").addEventListener("click", () => {
-            fields.querySelectorAll(".field").forEach((field, i) => {
-                field.querySelectorAll("input")[0].value = actionDefaults[i].label;
-                field.querySelectorAll("input")[1].value = actionDefaults[i].key;
-            });
+            renderEditorFields(Number(countSelect.value), actionDefaults);
             editor.querySelector("#mana-action-size").value = "medium";
         });
         editor.querySelector(".save").addEventListener("click", () => {
-            const next = [...fields.querySelectorAll(".field")].map((field, i) => {
-                const inputs = field.querySelectorAll("input");
-                return { label: inputs[0].value.trim().slice(0, 12) || String(i + 1),
-                    key: inputs[1].value.trim().slice(0, 20) || String(i + 1) };
-            });
-            actionSettings = { buttons: next, size: editor.querySelector("#mana-action-size").value };
+            const next = readEditorFields();
+            actionSettings = {
+                buttons: next,
+                count: Number(countSelect.value) === 6 ? 6 : 4,
+                size: editor.querySelector("#mana-action-size").value
+            };
             persistActions();
             renderActions();
             editor.classList.remove("open");
