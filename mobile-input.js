@@ -89,13 +89,15 @@
           .mana-actions{display:grid;grid-template-columns:repeat(2,var(--mana-action-size,54px));gap:10px;pointer-events:none}
           .mana-actions button{width:var(--mana-action-size,54px);height:var(--mana-action-size,54px);border-radius:50%;font-size:clamp(14px,3.5vw,20px);text-align:center;line-height:1.1}
           .mana-edit{width:34px;height:34px;border-radius:50%;font-size:19px!important;pointer-events:auto!important}
-          #mana-action-editor{position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;background:rgba(0,0,0,.72);font:15px -apple-system,BlinkMacSystemFont,sans-serif;color:#fff}
+          #mana-action-editor{position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;background:rgba(0,0,0,.72);font:15px -apple-system,BlinkMacSystemFont,sans-serif;color:#fff;pointer-events:auto;touch-action:pan-y;-webkit-user-select:text;user-select:text}
           #mana-action-editor.open{display:flex}
-          #mana-action-editor .panel{width:min(100%,390px);max-height:85vh;overflow:auto;background:#20242c;border:1px solid #777;border-radius:14px;padding:16px;box-sizing:border-box;box-shadow:0 8px 30px #000}
+          #mana-action-editor .panel{width:min(100%,390px);max-height:85vh;overflow:auto;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:#20242c;border:1px solid #777;border-radius:14px;padding:16px;box-sizing:border-box;box-shadow:0 8px 30px #000}
           #mana-action-editor h2{font-size:19px;margin:0 0 14px}
           #mana-action-editor .field{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0;align-items:center}
           #mana-action-editor label{font-size:13px;color:#ddd}
-          #mana-action-editor input,#mana-action-editor select{box-sizing:border-box;width:100%;min-width:0;height:38px;border-radius:7px;border:1px solid #888;padding:5px 8px;background:#fff;color:#111;font:16px -apple-system,BlinkMacSystemFont,sans-serif}
+          #mana-action-editor input,#mana-action-editor select{box-sizing:border-box;width:100%;min-width:0;height:42px;border-radius:7px;border:1px solid #888;padding:5px 8px;background:#fff;color:#111;font:16px -apple-system,BlinkMacSystemFont,sans-serif;pointer-events:auto;touch-action:manipulation;-webkit-user-select:text;user-select:text;-webkit-appearance:none;appearance:none}
+          #mana-action-editor input{cursor:text}
+          #mana-action-editor input:focus,#mana-action-editor select:focus{outline:2px solid #69a8ff;outline-offset:1px}
           #mana-action-editor .row{display:flex;gap:8px;margin-top:15px}
           #mana-action-editor .row button{flex:1;height:40px;border-radius:8px;border:1px solid #888;background:#3a4658;color:#fff;font-weight:600}
           #mana-action-editor .hint{font-size:12px;color:#bbb;line-height:1.4}
@@ -173,6 +175,14 @@
         editor.innerHTML = '<div class="panel" role="dialog" aria-modal="true" aria-label="Action button settings"><h2>Action button settings</h2><div class="hint">Choose the label shown on each button and the keyboard key it sends.</div><div class="settings-fields"></div><div class="field"><label for="mana-action-size">Button size</label><select id="mana-action-size"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></div><div class="row"><button type="button" class="reset">Reset</button><button type="button" class="cancel">Cancel</button><button type="button" class="save">Save</button></div></div>';
         document.body.appendChild(editor);
         const fields = editor.querySelector(".settings-fields");
+        // Keep editor interactions away from the game canvas/SDL handlers. Do not
+        // prevent the default touch action: iOS needs it to focus inputs and show
+        // the native keyboard.
+        ["pointerdown", "pointerup", "click", "keydown", "keyup"].forEach(type => {
+            editor.addEventListener(type, event => event.stopPropagation());
+        });
+        editor.addEventListener("touchstart", event => event.stopPropagation(), { passive: true });
+        editor.addEventListener("touchend", event => event.stopPropagation(), { passive: true });
         const editButton = controls.querySelector(".mana-edit");
         const openEditor = () => {
             fields.innerHTML = "";
