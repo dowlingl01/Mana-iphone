@@ -17,14 +17,14 @@
         // to open its keyboard, but the player should not see a second text field.
         const bar = document.createElement("div");
         bar.id = "mana-mobile-input";
-        bar.style.cssText = "position:fixed;left:0;bottom:0;width:1px;height:1px;z-index:2147483647;display:none;overflow:hidden;opacity:0.01;pointer-events:none;";
+        bar.style.cssText = "position:fixed;left:0;right:0;bottom:0;width:100%;height:2px;z-index:2147483647;display:none;overflow:visible;opacity:0.02;pointer-events:auto;";
         const input = document.createElement("input");
         input.type = "text";
         input.autocomplete = "off";
         input.autocapitalize = "none";
         input.spellcheck = false;
         input.setAttribute("aria-label", "Game text entry");
-        input.style.cssText = "position:fixed;left:0;bottom:0;box-sizing:border-box;width:1px;height:1px;padding:0;border:0;border-radius:0;background:transparent;color:transparent;caret-color:transparent;font:16px -apple-system,BlinkMacSystemFont,sans-serif;outline:none;opacity:0.01;";
+        input.style.cssText = "position:absolute;left:0;bottom:0;box-sizing:border-box;width:100%;height:2px;min-height:2px;padding:0;border:0;border-radius:0;background:transparent;color:transparent;caret-color:transparent;font:16px -apple-system,BlinkMacSystemFont,sans-serif;outline:none;opacity:0.02;pointer-events:auto;";
         bar.appendChild(input);
         document.body.appendChild(bar);
 
