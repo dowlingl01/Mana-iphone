@@ -30,6 +30,7 @@
 
         // Send keyboard events through the browser event path used by SDL.
         const heldKeys = new Map();
+        const nativeChatHeld = new Set();
         const keyTarget = document;
         const keyCodes = {
             ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39,
@@ -46,6 +47,16 @@
             const code = key.length === 1 ? key.toUpperCase().charCodeAt(0) : (keyCodes[key] || 0);
             if (heldKeys.has(key)) return;
             heldKeys.set(key, code);
+            // The chat shortcut reads SDL's internal key state, which browser-
+            // synthetic letter events do not reliably update on iOS. Call the
+            // native chat-focus entry point directly for the configured T key.
+            if (key.toLowerCase() === "t" &&
+                window.Module &&
+                typeof window.Module._manaMobileOpenChat === "function") {
+                nativeChatHeld.add(key);
+                window.Module._manaMobileOpenChat();
+                return;
+            }
             keyTarget.dispatchEvent(new KeyboardEvent("keydown", {
                 key: /^[a-z]$/i.test(key) ? key.toLowerCase() : (key === "Space" ? " " : key), code: browserCode(key),
                 keyCode: code, which: code, bubbles: true, cancelable: true
@@ -55,6 +66,7 @@
             if (!heldKeys.has(key)) return;
             const code = heldKeys.get(key);
             heldKeys.delete(key);
+            if (nativeChatHeld.delete(key)) return;
             keyTarget.dispatchEvent(new KeyboardEvent("keyup", {
                 key: /^[a-z]$/i.test(key) ? key.toLowerCase() : (key === "Space" ? " " : key), code: browserCode(key),
                 keyCode: code, which: code, bubbles: true, cancelable: true
