@@ -67,6 +67,22 @@ jobs:
           git -C client apply --recount ../patch-source/patches/iphone-mobile-input.patch
           # TextField now handles focus itself; avoid a duplicate FocusListener base.
           sed -i 's/class ChatInput : public TextField, public gcn::FocusListener/class ChatInput : public TextField/' client/src/gui/chatwindow.cpp
+          # Apply the Setup-window resize exception against the checked-out upstream source.
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("client/src/gui/widgets/window.cpp")
+          source = path.read_text()
+          old = "        if (newDim.x + newDim.width > graphics->getWidth())"
+          new = """#ifdef __EMSCRIPTEN__
+                  if (mWindowName != "Setup" &&
+                      newDim.x + newDim.width > graphics->getWidth())
+          #else
+                  if (newDim.x + newDim.width > graphics->getWidth())
+          #endif"""
+          if source.count(old) != 1:
+              raise SystemExit(f"Expected one window-width check, found {source.count(old)}")
+          path.write_text(source.replace(old, new, 1))
+          PY
 
       - name: Cache emsdk
         uses: actions/cache@v6
