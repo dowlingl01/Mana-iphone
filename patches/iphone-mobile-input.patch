@@ -16,7 +16,7 @@ diff --git a/src/gui/widgets/textfield.h b/src/gui/widgets/textfield.h
  {
      public:
          /**
-
+          * Constructor, initializes the text field with the given string.
 @@ -67,6 +68,11 @@
           */
          void drawFrame(gcn::Graphics *graphics) override;
