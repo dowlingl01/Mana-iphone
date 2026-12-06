@@ -108,7 +108,7 @@
           .mana-pad.mana-active{background:rgba(55,85,125,.9);border-color:rgba(255,255,255,.85)}
           #mana-action-controls{position:fixed;right:18px;bottom:calc(var(--mana-keyboard-inset,0px) + 62px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;align-items:flex-end;justify-content:flex-end;pointer-events:none;user-select:none;-webkit-user-select:none}
           .mana-actions{display:grid;grid-template-columns:repeat(2,var(--mana-action-size,54px));gap:10px;pointer-events:auto;visibility:visible}
-          .mana-actions button{width:var(--mana-action-size,54px);height:var(--mana-action-size,54px);border-radius:50%;font-size:clamp(14px,3.5vw,20px);text-align:center;line-height:1.1;pointer-events:auto!important;visibility:visible;opacity:1;background:rgba(25,29,36,.88)}
+          .mana-actions button{width:var(--mana-action-size,54px);height:var(--mana-action-size,54px);border-radius:50%;font-size:clamp(14px,3.5vw,20px);text-align:center;line-height:1.1;pointer-events:auto!important;background:rgba(25,29,36,.88)}
           .mana-pad,.mana-actions{opacity:var(--mana-control-opacity,1);transition:opacity .15s ease}
           #mana-touch-controls.mana-overlay-hidden .mana-pad,#mana-action-controls.mana-overlay-hidden .mana-actions{visibility:hidden;pointer-events:none}
           #mana-overlay-toolbar{position:fixed;right:18px;bottom:calc(var(--mana-keyboard-inset,0px) + 62px + env(safe-area-inset-bottom) + 3 * var(--mana-action-size,54px) + 24px);z-index:2147483001;display:flex;align-items:center;gap:8px;pointer-events:auto;user-select:none;-webkit-user-select:none}
