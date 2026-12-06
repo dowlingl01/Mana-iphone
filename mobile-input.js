@@ -95,8 +95,7 @@
               <span class="right">▶</span><span class="down">▼</span>
             </div>
             <div class="mana-pad-centre" aria-hidden="true"></div>
-          </div>
-          <div class="mana-action-wrap"><div class="mana-actions" aria-label="Action buttons"></div></div>`;
+          </div>`;
         const style = document.createElement("style");
         style.textContent = `
           #mana-touch-controls{position:fixed;left:0;right:0;bottom:calc(var(--mana-keyboard-inset,0px) + 62px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;align-items:flex-end;justify-content:space-between;padding:0 18px;box-sizing:border-box;pointer-events:none;user-select:none;-webkit-user-select:none;touch-action:none}
@@ -107,11 +106,11 @@
           .mana-pad-arrows .up{grid-column:2;grid-row:1}.mana-pad-arrows .left{grid-column:1;grid-row:2}.mana-pad-arrows .right{grid-column:3;grid-row:2}.mana-pad-arrows .down{grid-column:2;grid-row:3}
           .mana-pad-centre{position:absolute;left:calc(50% - 17px);top:calc(50% - 17px);width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);pointer-events:none}
           .mana-pad.mana-active{background:rgba(55,85,125,.9);border-color:rgba(255,255,255,.85)}
-          .mana-action-wrap{display:flex;flex-direction:column;align-items:flex-end;gap:9px;pointer-events:auto;position:relative;z-index:1}
+          #mana-action-controls{position:fixed;right:18px;bottom:calc(var(--mana-keyboard-inset,0px) + 62px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;align-items:flex-end;justify-content:flex-end;pointer-events:none;user-select:none;-webkit-user-select:none}
           .mana-actions{display:grid;grid-template-columns:repeat(2,var(--mana-action-size,54px));gap:10px;pointer-events:auto;visibility:visible}
           .mana-actions button{width:var(--mana-action-size,54px);height:var(--mana-action-size,54px);border-radius:50%;font-size:clamp(14px,3.5vw,20px);text-align:center;line-height:1.1;pointer-events:auto!important;visibility:visible;opacity:1;background:rgba(25,29,36,.88)}
           .mana-pad,.mana-actions{opacity:var(--mana-control-opacity,1);transition:opacity .15s ease}
-          #mana-touch-controls.mana-overlay-hidden .mana-pad,#mana-touch-controls.mana-overlay-hidden .mana-actions{visibility:hidden;pointer-events:none}
+          #mana-touch-controls.mana-overlay-hidden .mana-pad,#mana-action-controls.mana-overlay-hidden .mana-actions{visibility:hidden;pointer-events:none}
           #mana-overlay-toolbar{position:fixed;right:18px;bottom:calc(var(--mana-keyboard-inset,0px) + 62px + env(safe-area-inset-bottom) + 3 * var(--mana-action-size,54px) + 24px);z-index:2147483001;display:flex;align-items:center;gap:8px;pointer-events:auto;user-select:none;-webkit-user-select:none}
           #mana-overlay-toolbar button{appearance:none;-webkit-appearance:none;border:1px solid rgba(255,255,255,.48);background:rgba(25,29,36,.78);color:#fff;text-shadow:0 1px 3px #000;box-shadow:0 2px 8px rgba(0,0,0,.35);font:600 13px -apple-system,BlinkMacSystemFont,sans-serif;display:flex;align-items:center;justify-content:center;height:36px;padding:0 10px;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
           #mana-overlay-toolbar .mana-edit{width:36px;padding:0;border-radius:50%;font-size:19px}
@@ -128,10 +127,16 @@
           #mana-action-editor .row{display:flex;gap:8px;margin-top:15px}
           #mana-action-editor .row button{flex:1;height:40px;border-radius:8px;border:1px solid #888;background:#3a4658;color:#fff;font-weight:600}
           #mana-action-editor .hint{font-size:12px;color:#bbb;line-height:1.4}
-          body.mana-mobile-typing:not(.mana-mobile-chatting) #mana-touch-controls{display:none}
+          body.mana-mobile-typing:not(.mana-mobile-chatting) #mana-touch-controls,body.mana-mobile-typing:not(.mana-mobile-chatting) #mana-action-controls{display:none}
         `;
         document.head.appendChild(style);
         document.body.appendChild(controls);
+        // Keep action buttons in their own fixed layer so game layout styles
+        // cannot squeeze them out of the flex row used by the movement pad.
+        const actionControls = document.createElement("div");
+        actionControls.id = "mana-action-controls";
+        actionControls.innerHTML = '<div class="mana-actions" aria-label="Action buttons"></div>';
+        document.body.appendChild(actionControls);
         // Keep the settings and Show/Hide controls outside the gameplay overlay
         // so they remain available even while the game temporarily hides touch controls.
         const toolbar = document.createElement("div");
@@ -141,7 +146,7 @@
 
         const releaseAll = () => {
             for (const key of [...heldKeys.keys()]) keyUp(key);
-            controls.querySelectorAll(".mana-pressed").forEach(el => el.classList.remove("mana-pressed"));
+            document.querySelectorAll("#mana-touch-controls .mana-pressed,#mana-action-controls .mana-pressed").forEach(el => el.classList.remove("mana-pressed"));
         };
         const bindHoldButton = (button, getKey) => {
             const press = event => {
@@ -240,14 +245,17 @@
                 actionSettings.overlayVisible = saved.overlayVisible !== false;
             }
         } catch (_) {}
-        const actionArea = controls.querySelector(".mana-actions");
+        const actionArea = actionControls.querySelector(".mana-actions");
         const toggleButton = toolbar.querySelector(".mana-toggle");
         const sizePixels = { small: 44, medium: 54, large: 66 };
         const renderActions = () => {
             actionArea.innerHTML = "";
             controls.style.setProperty("--mana-action-size", sizePixels[actionSettings.size] + "px");
+            actionControls.style.setProperty("--mana-action-size", sizePixels[actionSettings.size] + "px");
             controls.style.setProperty("--mana-control-opacity", actionSettings.opacity / 100);
+            actionControls.style.setProperty("--mana-control-opacity", actionSettings.opacity / 100);
             controls.classList.toggle("mana-overlay-hidden", !actionSettings.overlayVisible);
+            actionControls.classList.toggle("mana-overlay-hidden", !actionSettings.overlayVisible);
             toggleButton.textContent = actionSettings.overlayVisible ? "Hide" : "Show";
             toggleButton.setAttribute("aria-label", actionSettings.overlayVisible ? "Hide movement and action controls" : "Show movement and action controls");
             toggleButton.title = actionSettings.overlayVisible ? "Hide controls" : "Show controls";
