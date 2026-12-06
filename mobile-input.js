@@ -31,13 +31,23 @@
         // Send keyboard events through the browser event path used by SDL.
         const heldKeys = new Map();
         const keyTarget = document;
+        const keyCodes = {
+            ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39,
+            Enter: 13, Escape: 27, Space: 32, Tab: 9, Backspace: 8,
+            Delete: 46, Home: 36, End: 35, PageUp: 33, PageDown: 34
+        };
+        const browserCode = key => {
+            if (/^[a-z]$/i.test(key)) return "Key" + key.toUpperCase();
+            if (/^[0-9]$/.test(key)) return "Digit" + key;
+            if (key === "Space") return "Space";
+            return key;
+        };
         const keyDown = (key) => {
-            const code = key.length === 1 ? key.toUpperCase().charCodeAt(0) :
-                ({ ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39 }[key] || 0);
+            const code = key.length === 1 ? key.toUpperCase().charCodeAt(0) : (keyCodes[key] || 0);
             if (heldKeys.has(key)) return;
             heldKeys.set(key, code);
             keyTarget.dispatchEvent(new KeyboardEvent("keydown", {
-                key, code: key.length === 1 ? "Digit" + key : key,
+                key: key === "Space" ? " " : key, code: browserCode(key),
                 keyCode: code, which: code, bubbles: true, cancelable: true
             }));
         };
@@ -46,7 +56,7 @@
             const code = heldKeys.get(key);
             heldKeys.delete(key);
             keyTarget.dispatchEvent(new KeyboardEvent("keyup", {
-                key, code: key.length === 1 ? "Digit" + key : key,
+                key: key === "Space" ? " " : key, code: browserCode(key),
                 keyCode: code, which: code, bubbles: true, cancelable: true
             }));
         };
