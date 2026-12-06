@@ -249,7 +249,7 @@
             { label: "3", key: "3" }, { label: "4", key: "4" },
             { label: "5", key: "5" }, { label: "6", key: "6" }
         ];
-        let actionSettings = { version: 4, size: "medium", count: 6, opacity: 85, overlayVisible: true, portraitRecommend: true, positions: null, buttons: actionDefaults.map(x => ({...x})) };
+        let actionSettings = { version: 4, size: "medium", count: 6, opacity: 85, overlayVisible: true, positions: null, buttons: actionDefaults.map(x => ({...x})) };
         try {
             const saved = JSON.parse(localStorage.getItem("manaMobileActions") || "null");
             if (saved && Array.isArray(saved.buttons) && saved.buttons.length >= 4) {
@@ -263,7 +263,6 @@
                 actionSettings.size = ["small", "medium", "large"].includes(saved.size) ? saved.size : "medium";
                 actionSettings.opacity = Number.isFinite(Number(saved.opacity)) ? Math.max(25, Math.min(100, Number(saved.opacity))) : 85;
                 actionSettings.overlayVisible = saved.overlayVisible !== false;
-                actionSettings.portraitRecommend = saved.portraitRecommend !== false;
                 actionSettings.positions = saved.positions && saved.positions.pad && saved.positions.actions ? saved.positions : null;
             }
         } catch (_) {}
@@ -396,7 +395,7 @@
         };
         const updatePortraitTip = () => {
             const landscape = window.matchMedia("(orientation: landscape)").matches;
-            portraitTip.style.display = actionSettings.portraitRecommend && landscape ? "block" : "none";
+            portraitTip.style.display = landscape ? "block" : "none";
         };
         window.addEventListener("orientationchange", updatePortraitTip);
         window.addEventListener("resize", updatePortraitTip);
@@ -407,7 +406,7 @@
 
         const editor = document.createElement("div");
         editor.id = "mana-action-editor";
-        editor.innerHTML = '<div class="panel" role="dialog" aria-modal="true" aria-label="Overlay settings"><h2>Overlay settings</h2><div class="hint">Choose 4 or 6 buttons, set their labels and keyboard keys, and adjust how visible the controls are.</div><div class="field"><label for="mana-action-count">Number of buttons</label><select id="mana-action-count"><option value="4">4 buttons</option><option value="6">6 buttons</option></select></div><div class="settings-fields"></div><div class="field"><label for="mana-action-size">Button size</label><select id="mana-action-size"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></div><div class="field"><label for="mana-overlay-opacity">Overlay opacity</label><input id="mana-overlay-opacity" type="range" min="25" max="100" step="5" value="85"></div><div class="field"><label for="mana-portrait-recommend">Recommend portrait mode</label><input id="mana-portrait-recommend" type="checkbox" checked></div><div class="hint">Move controls lets you drag the joystick and action buttons to your preferred positions. Tap Done moving when finished.</div><div class="row"><button type="button" class="arrange-from-settings">Move controls</button><button type="button" class="reset">Reset</button><button type="button" class="cancel">Cancel</button><button type="button" class="save">Save</button></div></div>';
+        editor.innerHTML = '<div class="panel" role="dialog" aria-modal="true" aria-label="Overlay settings"><h2>Overlay settings</h2><div class="hint">Choose 4 or 6 buttons, set their labels and keyboard keys, and adjust how visible the controls are.</div><div class="field"><label for="mana-action-count">Number of buttons</label><select id="mana-action-count"><option value="4">4 buttons</option><option value="6">6 buttons</option></select></div><div class="settings-fields"></div><div class="field"><label for="mana-action-size">Button size</label><select id="mana-action-size"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></div><div class="field"><label for="mana-overlay-opacity">Overlay opacity</label><input id="mana-overlay-opacity" type="range" min="25" max="100" step="5" value="85"></div><div class="hint">Move controls lets you drag the joystick and action buttons to your preferred positions. Tap Done moving when finished.</div><div class="row"><button type="button" class="arrange-from-settings">Move controls</button><button type="button" class="reset">Reset</button><button type="button" class="cancel">Cancel</button><button type="button" class="save">Save</button></div></div>';
         document.body.appendChild(editor);
         const fields = editor.querySelector(".settings-fields");
         // Capture keyboard events before the game canvas/SDL handlers. Some
@@ -471,7 +470,6 @@
             renderEditorFields(actionSettings.count);
             editor.querySelector("#mana-action-size").value = actionSettings.size;
             editor.querySelector("#mana-overlay-opacity").value = String(actionSettings.opacity);
-            editor.querySelector("#mana-portrait-recommend").checked = actionSettings.portraitRecommend;
             moveSettingsButton.textContent = document.body.classList.contains("mana-arranging") ? "Done moving" : "Move controls";
             editor.classList.add("open");
             releaseAll();
@@ -512,7 +510,6 @@
             renderEditorFields(Number(countSelect.value), actionDefaults);
             editor.querySelector("#mana-action-size").value = "medium";
             opacityInput.value = "85";
-            editor.querySelector("#mana-portrait-recommend").checked = true;
             controls.style.setProperty("--mana-control-opacity", 0.85);
         });
         editor.querySelector(".save").addEventListener("click", () => {
@@ -524,7 +521,6 @@
                 size: editor.querySelector("#mana-action-size").value,
                 opacity: Math.max(25, Math.min(100, Number(opacityInput.value) || 85)),
                 overlayVisible: actionSettings.overlayVisible,
-                portraitRecommend: editor.querySelector("#mana-portrait-recommend").checked,
                 positions: actionSettings.positions
             };
             persistActions();
