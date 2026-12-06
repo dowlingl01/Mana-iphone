@@ -80,7 +80,6 @@
           .mana-actions{display:grid;grid-template-columns:repeat(2,54px);gap:10px;pointer-events:none}
           .mana-actions button{width:54px;height:54px;border-radius:50%;font-size:20px}
           body.mana-mobile-typing #mana-touch-controls{display:none}
-          @media(min-width:700px){#mana-touch-controls{display:none}}
         `;
         document.head.appendChild(style);
         document.body.appendChild(controls);
