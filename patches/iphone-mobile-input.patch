@@ -162,14 +162,9 @@ diff --git a/src/gui/sdlinput.cpp b/src/gui/sdlinput.cpp
 diff --git a/src/gui/chatwindow.cpp b/src/gui/chatwindow.cpp
 --- a/src/gui/chatwindow.cpp
 +++ b/src/gui/chatwindow.cpp
-@@ -55,7 +55,7 @@
-  * The chat input hides when it loses focus. It is also invisible by default.
-  */
+@@ -58,1 +58,1 @@
 -class ChatInput : public TextField, public gcn::FocusListener
 +class ChatInput : public TextField
- {
-     public:
-         ChatInput():
 
 diff --git a/src/gui/sdlinput.cpp b/src/gui/sdlinput.cpp
 --- a/src/gui/sdlinput.cpp
