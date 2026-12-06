@@ -2,6 +2,8 @@
 
 A phone-friendly browser client of The Mana World, with touchscreen controls and iOS text-entry support.
 
+**Play:** [The Mana World – Phone Friendly](https://dowlingl01.github.io/mana-phone-friendly/)
+
 The page is the WebAssembly build of the [Mana client](https://github.com/mana/mana)
 (`wasm` branch), configured to connect straight to `server.themanaworld.org`
 through the WebSocket proxy on that host, so players never see the server
