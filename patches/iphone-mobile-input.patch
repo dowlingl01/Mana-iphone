@@ -93,3 +93,58 @@ diff --git a/src/video.cpp b/src/video.cpp
 +#endif
      if (userScale == 0)
          return autoScale();
+
+diff --git a/src/gui/setup.cpp b/src/gui/setup.cpp
+--- a/src/gui/setup.cpp
++++ b/src/gui/setup.cpp
+@@ -21,6 +21,7 @@
+ #include "setup.h"
+ 
+ #include "main.h"
++#include "graphics.h"
+ 
+ #include "gui/setup_audio.h"
+ #include "gui/setup_colors.h"
+@@ -52,14 +53,25 @@ Setup::Setup():
+     mResetWindows->setEnabled(false);
+ 
++#ifdef __EMSCRIPTEN__
++    // Use a compact two-column layout and the full available screen on mobile.
++    place(0, 5, new Button(_("Apply"), "Apply", this));
++    place(1, 5, new Button(_("Cancel"), "Cancel", this));
++#else
+     place(2, 5, mResetWindows);
+     place(3, 5, new Button(_("Apply"), "Apply", this));
+     place(4, 5, new Button(_("Cancel"), "Cancel", this));
++#endif
+ 
+     auto *panel = new TabbedArea;
+@@ -73,16 +85,27 @@ Setup::Setup():
+     for (auto &tab : mTabs)
+         panel->addTab(tab->getName(), tab.get());
+ 
++#ifdef __EMSCRIPTEN__
++    place(0, 0, panel, 2, 5);
++#else
+     place(0, 0, panel, 5, 5);
+     place(0, 5, new Label(FULL_VERSION));
++#endif
+ 
+     // Determine minimum width by layout
++#ifdef __EMSCRIPTEN__
++    int width = 0, height = 120;
++    getLayout().reflow(width, height);
++    setMinWidth(160);
++    setMinHeight(100);
++    setDefaultSize(graphics->getWidth(), graphics->getHeight(),
++                   WindowAlignment::Center);
++#else
+     int width = 0, height = 370;
+     getLayout().reflow(width, height);
+ 
+     setMinWidth(width + 2 * getPadding());
+     setMinHeight(height + getPadding() + getTitleBarHeight());
+     setDefaultSize(395, 380 + getPadding() + getTitleBarHeight(), WindowAlignment::Center);
++#endif
+     loadWindowState();
+ }
