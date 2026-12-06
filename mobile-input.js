@@ -159,6 +159,7 @@
         };
         // One captured square acts as a sliding directional pad. It absorbs
         // the whole gesture so a slightly missed finger cannot click the game world.
+        // Movement keys change as the finger slides, and release outside the pad is safe.
         const pad = controls.querySelector(".mana-pad");
         let padPointerId = null;
         let padKeys = new Set();
