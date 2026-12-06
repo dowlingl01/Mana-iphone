@@ -118,7 +118,7 @@
           #mana-overlay-toolbar .mana-arrange{min-width:66px;border-radius:18px}
           #mana-portrait-tip{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:2147483002;max-width:calc(100vw - 28px);padding:10px 14px;border:1px solid rgba(255,255,255,.35);border-radius:12px;background:rgba(25,29,36,.94);color:#fff;font:600 13px -apple-system,BlinkMacSystemFont,sans-serif;text-align:center;box-shadow:0 3px 12px rgba(0,0,0,.4);display:none;pointer-events:auto}
           #mana-portrait-tip button{margin-left:9px;border:0;border-radius:6px;padding:5px 8px;background:#526b89;color:#fff;font-weight:600}
-          body.mana-arranging #mana-touch-controls,body.mana-arranging #mana-action-controls{outline:2px dashed rgba(255,255,255,.8);outline-offset:5px;touch-action:none}
+          body.mana-arranging #mana-touch-controls,body.mana-arranging #mana-action-controls,body.mana-arranging #mana-overlay-toolbar{outline:2px dashed rgba(255,255,255,.8);outline-offset:5px;touch-action:none}
           body.mana-arranging #mana-touch-controls *,body.mana-arranging #mana-action-controls *{touch-action:none}
           #mana-action-editor{position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;background:rgba(0,0,0,.72);font:15px -apple-system,BlinkMacSystemFont,sans-serif;color:#fff;pointer-events:auto;touch-action:pan-y;-webkit-user-select:text;user-select:text}
           #mana-action-editor.open{display:flex}
@@ -287,12 +287,19 @@
             const padLayer = controls;
             const actionLayer = actionControls;
             if (actionSettings.positions) {
-                for (const [name, layer] of [["pad", padLayer], ["actions", actionLayer]]) {
+                for (const [name, layer] of [["pad", padLayer], ["actions", actionLayer], ["toolbar", toolbar]]) {
                     const pos = actionSettings.positions[name];
-                    layer.style.left = (Math.max(0, Math.min(1, pos.x)) * 100) + "%";
-                    layer.style.top = (Math.max(0, Math.min(1, pos.y)) * 100) + "%";
-                    layer.style.right = "auto";
-                    layer.style.bottom = "auto";
+                    if (pos && Number.isFinite(pos.x) && Number.isFinite(pos.y)) {
+                        layer.style.left = (Math.max(0, Math.min(1, pos.x)) * 100) + "%";
+                        layer.style.top = (Math.max(0, Math.min(1, pos.y)) * 100) + "%";
+                        layer.style.right = "auto";
+                        layer.style.bottom = "auto";
+                    } else if (name === "toolbar") {
+                        layer.style.left = "auto";
+                        layer.style.right = "18px";
+                        layer.style.top = "auto";
+                        layer.style.bottom = "calc(var(--mana-keyboard-inset,0px) + 62px + env(safe-area-inset-bottom) + 3 * var(--mana-action-size,54px) + 24px)";
+                    }
                 }
                 padLayer.style.justifyContent = "flex-start";
                 actionLayer.style.justifyContent = "flex-start";
@@ -305,6 +312,10 @@
                 actionLayer.style.justifyContent = "flex-end";
                 padLayer.style.top = "auto";
                 actionLayer.style.top = "auto";
+                toolbar.style.left = "auto";
+                toolbar.style.right = "18px";
+                toolbar.style.top = "auto";
+                toolbar.style.bottom = "calc(var(--mana-keyboard-inset,0px) + 62px + env(safe-area-inset-bottom) + 3 * var(--mana-action-size,54px) + 24px)";
                 padLayer.style.bottom = "calc(var(--mana-keyboard-inset,0px) + 62px + env(safe-area-inset-bottom))";
                 actionLayer.style.bottom = "calc(var(--mana-keyboard-inset,0px) + 62px + env(safe-area-inset-bottom))";
             }
@@ -452,6 +463,7 @@
         };
         makeDraggable(controls, "pad");
         makeDraggable(actionControls, "actions");
+        makeDraggable(toolbar, "toolbar");
         const opacityInput = editor.querySelector("#mana-overlay-opacity");
         opacityInput.addEventListener("input", () => controls.style.setProperty("--mana-control-opacity", Number(opacityInput.value) / 100));
         editor.querySelector(".cancel").addEventListener("click", () => { editor.classList.remove("open"); renderActions(); });
