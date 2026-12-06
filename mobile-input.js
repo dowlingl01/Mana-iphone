@@ -62,11 +62,9 @@
             <button class="mana-dir down" data-key="ArrowDown" aria-label="Move down">▼</button>
             <div class="mana-pad-centre"></div>
           </div>
-          <div class="mana-actions" aria-label="Action buttons">
-            <button data-key="1" aria-label="Action 1">1</button>
-            <button data-key="2" aria-label="Action 2">2</button>
-            <button data-key="3" aria-label="Action 3">3</button>
-            <button data-key="4" aria-label="Action 4">4</button>
+          <div class="mana-action-wrap">
+            <div class="mana-actions" aria-label="Action buttons"></div>
+            <button class="mana-edit" type="button" aria-label="Edit action buttons" title="Edit action buttons">⚙</button>
           </div>`;
         const style = document.createElement("style");
         style.textContent = `
@@ -77,8 +75,20 @@
           .mana-pad .mana-dir{position:absolute;width:48px;height:48px;border-radius:12px}
           .mana-pad .up{left:51px;top:0}.mana-pad .down{left:51px;bottom:0}.mana-pad .left{left:0;top:51px}.mana-pad .right{right:0;top:51px}
           .mana-pad-centre{position:absolute;left:54px;top:54px;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);pointer-events:none}
-          .mana-actions{display:grid;grid-template-columns:repeat(2,54px);gap:10px;pointer-events:none}
-          .mana-actions button{width:54px;height:54px;border-radius:50%;font-size:20px}
+          .mana-action-wrap{display:flex;flex-direction:column;align-items:flex-end;gap:9px;pointer-events:none}
+          .mana-actions{display:grid;grid-template-columns:repeat(2,var(--mana-action-size,54px));gap:10px;pointer-events:none}
+          .mana-actions button{width:var(--mana-action-size,54px);height:var(--mana-action-size,54px);border-radius:50%;font-size:clamp(14px,3.5vw,20px);text-align:center;line-height:1.1}
+          .mana-edit{width:34px;height:34px;border-radius:50%;font-size:19px!important;pointer-events:auto!important}
+          #mana-action-editor{position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;background:rgba(0,0,0,.72);font:15px -apple-system,BlinkMacSystemFont,sans-serif;color:#fff}
+          #mana-action-editor.open{display:flex}
+          #mana-action-editor .panel{width:min(100%,390px);max-height:85vh;overflow:auto;background:#20242c;border:1px solid #777;border-radius:14px;padding:16px;box-sizing:border-box;box-shadow:0 8px 30px #000}
+          #mana-action-editor h2{font-size:19px;margin:0 0 14px}
+          #mana-action-editor .field{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0;align-items:center}
+          #mana-action-editor label{font-size:13px;color:#ddd}
+          #mana-action-editor input,#mana-action-editor select{box-sizing:border-box;width:100%;min-width:0;height:38px;border-radius:7px;border:1px solid #888;padding:5px 8px;background:#fff;color:#111;font:16px -apple-system,BlinkMacSystemFont,sans-serif}
+          #mana-action-editor .row{display:flex;gap:8px;margin-top:15px}
+          #mana-action-editor .row button{flex:1;height:40px;border-radius:8px;border:1px solid #888;background:#3a4658;color:#fff;font-weight:600}
+          #mana-action-editor .hint{font-size:12px;color:#bbb;line-height:1.4}
           body.mana-mobile-typing #mana-touch-controls{display:none}
         `;
         document.head.appendChild(style);
@@ -88,29 +98,107 @@
             for (const key of [...heldKeys.keys()]) keyUp(key);
             controls.querySelectorAll(".mana-pressed").forEach(el => el.classList.remove("mana-pressed"));
         };
-        controls.querySelectorAll("button[data-key]").forEach(button => {
-            const key = button.dataset.key;
+        const bindHoldButton = (button, getKey) => {
             const press = event => {
                 event.preventDefault();
                 if (button.dataset.pointerId !== undefined) return;
                 button.dataset.pointerId = String(event.pointerId);
                 button.classList.add("mana-pressed");
                 try { button.setPointerCapture(event.pointerId); } catch (_) {}
-                keyDown(key);
+                keyDown(getKey());
             };
             const release = event => {
                 if (button.dataset.pointerId === undefined) return;
                 if (event && String(event.pointerId) !== button.dataset.pointerId) return;
                 delete button.dataset.pointerId;
                 button.classList.remove("mana-pressed");
-                keyUp(key);
+                keyUp(getKey());
             };
             button.addEventListener("pointerdown", press);
             button.addEventListener("pointerup", release);
             button.addEventListener("pointercancel", release);
             button.addEventListener("lostpointercapture", release);
             button.addEventListener("contextmenu", event => event.preventDefault());
+        };
+        controls.querySelectorAll(".mana-dir[data-key]").forEach(button => bindHoldButton(button, () => button.dataset.key));
+
+        const actionDefaults = [
+            { label: "1", key: "1" }, { label: "2", key: "2" },
+            { label: "3", key: "3" }, { label: "4", key: "4" }
+        ];
+        let actionSettings = { size: "medium", buttons: actionDefaults.map(x => ({...x})) };
+        try {
+            const saved = JSON.parse(localStorage.getItem("manaMobileActions") || "null");
+            if (saved && Array.isArray(saved.buttons) && saved.buttons.length === 4) {
+                actionSettings.buttons = saved.buttons.map((b, i) => ({
+                    label: String(b.label || actionDefaults[i].label).slice(0, 12),
+                    key: String(b.key || actionDefaults[i].key).slice(0, 20)
+                }));
+                actionSettings.size = ["small", "medium", "large"].includes(saved.size) ? saved.size : "medium";
+            }
+        } catch (_) {}
+        const actionArea = controls.querySelector(".mana-actions");
+        const sizePixels = { small: 44, medium: 54, large: 66 };
+        const renderActions = () => {
+            actionArea.innerHTML = "";
+            controls.style.setProperty("--mana-action-size", sizePixels[actionSettings.size] + "px");
+            actionSettings.buttons.forEach((cfg, index) => {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.textContent = cfg.label;
+                button.setAttribute("aria-label", cfg.label + ", key " + cfg.key);
+                button.title = cfg.label + " (" + cfg.key + ")";
+                button.dataset.actionIndex = String(index);
+                actionArea.appendChild(button);
+                bindHoldButton(button, () => cfg.key);
+            });
+        };
+        const persistActions = () => {
+            try { localStorage.setItem("manaMobileActions", JSON.stringify(actionSettings)); } catch (_) {}
+        };
+        renderActions();
+
+        const editor = document.createElement("div");
+        editor.id = "mana-action-editor";
+        editor.innerHTML = '<div class="panel" role="dialog" aria-modal="true" aria-label="Action button settings"><h2>Action button settings</h2><div class="hint">Choose the label shown on each button and the keyboard key it sends.</div><div class="settings-fields"></div><div class="field"><label for="mana-action-size">Button size</label><select id="mana-action-size"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></div><div class="row"><button type="button" class="reset">Reset</button><button type="button" class="cancel">Cancel</button><button type="button" class="save">Save</button></div></div>';
+        document.body.appendChild(editor);
+        const fields = editor.querySelector(".settings-fields");
+        const editButton = controls.querySelector(".mana-edit");
+        const openEditor = () => {
+            fields.innerHTML = "";
+            actionSettings.buttons.forEach((cfg, index) => {
+                const field = document.createElement("div");
+                field.className = "field";
+                field.innerHTML = '<div><label>Button ' + (index + 1) + ' label</label><input maxlength="12" aria-label="Button ' + (index + 1) + ' label"></div><div><label>Keyboard key</label><input maxlength="20" autocapitalize="off" aria-label="Button ' + (index + 1) + ' keyboard key"></div>';
+                field.querySelectorAll("input")[0].value = cfg.label;
+                field.querySelectorAll("input")[1].value = cfg.key;
+                fields.appendChild(field);
+            });
+            editor.querySelector("#mana-action-size").value = actionSettings.size;
+            editor.classList.add("open");
+            releaseAll();
+        };
+        editButton.addEventListener("click", openEditor);
+        editor.querySelector(".cancel").addEventListener("click", () => editor.classList.remove("open"));
+        editor.querySelector(".reset").addEventListener("click", () => {
+            fields.querySelectorAll(".field").forEach((field, i) => {
+                field.querySelectorAll("input")[0].value = actionDefaults[i].label;
+                field.querySelectorAll("input")[1].value = actionDefaults[i].key;
+            });
+            editor.querySelector("#mana-action-size").value = "medium";
         });
+        editor.querySelector(".save").addEventListener("click", () => {
+            const next = [...fields.querySelectorAll(".field")].map((field, i) => {
+                const inputs = field.querySelectorAll("input");
+                return { label: inputs[0].value.trim().slice(0, 12) || String(i + 1),
+                    key: inputs[1].value.trim().slice(0, 20) || String(i + 1) };
+            });
+            actionSettings = { buttons: next, size: editor.querySelector("#mana-action-size").value };
+            persistActions();
+            renderActions();
+            editor.classList.remove("open");
+        });
+        editor.addEventListener("pointerdown", event => { if (event.target === editor) editor.classList.remove("open"); });
         window.addEventListener("blur", releaseAll);
         document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); });
 
