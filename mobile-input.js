@@ -175,6 +175,18 @@
         editor.innerHTML = '<div class="panel" role="dialog" aria-modal="true" aria-label="Action button settings"><h2>Action button settings</h2><div class="hint">Choose the label shown on each button and the keyboard key it sends.</div><div class="settings-fields"></div><div class="field"><label for="mana-action-size">Button size</label><select id="mana-action-size"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></div><div class="row"><button type="button" class="reset">Reset</button><button type="button" class="cancel">Cancel</button><button type="button" class="save">Save</button></div></div>';
         document.body.appendChild(editor);
         const fields = editor.querySelector(".settings-fields");
+        // Capture keyboard events before the game canvas/SDL handlers. Some
+        // browsers deliver iOS virtual-keyboard keystrokes through the window
+        // event path; stopping propagation (not the default action) lets the
+        // focused editor input receive actual characters.
+        ["keydown", "keyup", "keypress"].forEach(type => {
+            window.addEventListener(type, event => {
+                if (editor.contains(event.target)) {
+                    event.stopPropagation();
+                    event.stopImmediatePropagation();
+                }
+            }, true);
+        });
         // Keep editor interactions away from the game canvas/SDL handlers. Do not
         // prevent the default touch action: iOS needs it to focus inputs and show
         // the native keyboard.
