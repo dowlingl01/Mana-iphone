@@ -84,10 +84,7 @@ diff --git a/src/gui/widgets/textfield.cpp b/src/gui/widgets/textfield.cpp
 diff --git a/src/gui/chatwindow.cpp b/src/gui/chatwindow.cpp
 --- a/src/gui/chatwindow.cpp
 +++ b/src/gui/chatwindow.cpp
-@@ -55,7 +55,7 @@
- /**
-  * The chat input hides when it loses focus. It is also invisible by default.
-  */
+@@ -58,3 +58,3 @@
 -class ChatInput : public TextField, public gcn::FocusListener
 +class ChatInput : public TextField
  {
