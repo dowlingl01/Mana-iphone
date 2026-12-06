@@ -28,6 +28,18 @@
         bar.appendChild(input);
         document.body.appendChild(bar);
 
+        const updateKeyboardInset = () => {
+            const viewport = window.visualViewport;
+            const inset = viewport ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
+            document.documentElement.style.setProperty('--mana-keyboard-inset', inset + 'px');
+        };
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', updateKeyboardInset);
+            window.visualViewport.addEventListener('scroll', updateKeyboardInset);
+        }
+        window.addEventListener('resize', updateKeyboardInset);
+        updateKeyboardInset();
+
         // Send keyboard events through the browser event path used by SDL.
         const heldKeys = new Map();
         const nativeChatHeld = new Set();
@@ -248,6 +260,7 @@
 
         window.manaMobileInput = {
             show(password) {
+                document.body.classList.remove("mana-mobile-chatting");
                 input.type = password ? "password" : "text";
                 input.placeholder = password ? "Tap here to enter the selected password" : "Tap here to enter the selected text";
                 document.body.classList.add("mana-mobile-typing");
@@ -255,9 +268,17 @@
                 // Focus in the same user-gesture call so iOS presents its keyboard.
                 input.focus();
             },
+            showChat() {
+                input.type = "text";
+                input.placeholder = "Tap here to enter chat message";
+                document.body.classList.add("mana-mobile-typing", "mana-mobile-chatting");
+                bar.style.display = "block";
+                updateKeyboardInset();
+                input.focus();
+            },
             hide() {
                 bar.style.display = "none";
-                document.body.classList.remove("mana-mobile-typing");
+                document.body.classList.remove("mana-mobile-typing", "mana-mobile-chatting");
                 input.blur();
                 input.value = "";
             }
