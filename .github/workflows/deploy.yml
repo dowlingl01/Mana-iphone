@@ -64,6 +64,8 @@ jobs:
         run: |
           git -C client apply --recount --check ../patch-source/patches/iphone-mobile-input.patch
           git -C client apply --recount ../patch-source/patches/iphone-mobile-input.patch
+          # TextField now handles focus itself; avoid a duplicate FocusListener base.
+          sed -i 's/class ChatInput : public TextField, public gcn::FocusListener/class ChatInput : public TextField/' client/src/gui/chatwindow.cpp
 
       - name: Cache emsdk
         uses: actions/cache@v6
