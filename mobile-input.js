@@ -98,7 +98,7 @@
           </div>
           <div class="mana-action-wrap">
             <div class="mana-actions" aria-label="Action buttons"></div>
-            <button class="mana-edit" type="button" aria-label="Edit action buttons" title="Edit action buttons">⚙</button>
+            <div class="mana-toolbar"><button class="mana-edit" type="button" aria-label="Edit overlay settings" title="Overlay settings">⚙</button><button class="mana-toggle" type="button" aria-label="Hide controls" title="Hide controls">Hide</button></div>
           </div>`;
         const style = document.createElement("style");
         style.textContent = `
@@ -113,7 +113,11 @@
           .mana-action-wrap{display:flex;flex-direction:column;align-items:flex-end;gap:9px;pointer-events:auto;position:relative;z-index:1}
           .mana-actions{display:grid;grid-template-columns:repeat(2,var(--mana-action-size,54px));gap:10px;pointer-events:auto;visibility:visible}
           .mana-actions button{width:var(--mana-action-size,54px);height:var(--mana-action-size,54px);border-radius:50%;font-size:clamp(14px,3.5vw,20px);text-align:center;line-height:1.1;pointer-events:auto!important;visibility:visible;opacity:1;background:rgba(25,29,36,.88)}
-          .mana-edit{width:34px;height:34px;border-radius:50%;font-size:19px!important;pointer-events:auto!important}
+          .mana-pad,.mana-actions{opacity:var(--mana-control-opacity,1);transition:opacity .15s ease}
+          #mana-touch-controls.mana-overlay-hidden .mana-pad,#mana-touch-controls.mana-overlay-hidden .mana-actions{visibility:hidden;pointer-events:none}
+          .mana-toolbar{display:flex;align-items:center;gap:8px;pointer-events:auto}
+          .mana-edit{width:36px;height:36px;border-radius:50%;font-size:19px!important;pointer-events:auto!important}
+          .mana-toggle{min-width:54px;height:36px;border-radius:18px;font-size:12px!important;padding:0 9px!important;pointer-events:auto!important}
           #mana-action-editor{position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;background:rgba(0,0,0,.72);font:15px -apple-system,BlinkMacSystemFont,sans-serif;color:#fff;pointer-events:auto;touch-action:pan-y;-webkit-user-select:text;user-select:text}
           #mana-action-editor.open{display:flex}
           #mana-action-editor .panel{width:min(100%,390px);max-height:85vh;overflow:auto;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:#20242c;border:1px solid #777;border-radius:14px;padding:16px;box-sizing:border-box;box-shadow:0 8px 30px #000}
@@ -216,7 +220,7 @@
             { label: "3", key: "3" }, { label: "4", key: "4" },
             { label: "5", key: "5" }, { label: "6", key: "6" }
         ];
-        let actionSettings = { version: 2, size: "medium", count: 6, buttons: actionDefaults.map(x => ({...x})) };
+        let actionSettings = { version: 2, size: "medium", count: 6, opacity: 85, overlayVisible: true, buttons: actionDefaults.map(x => ({...x})) };
         try {
             const saved = JSON.parse(localStorage.getItem("manaMobileActions") || "null");
             if (saved && Array.isArray(saved.buttons) && saved.buttons.length >= 4) {
@@ -228,13 +232,21 @@
                 // Show all six after this update; users can still choose four.
                 actionSettings.count = Number(saved.version || 0) < 2 ? 6 : (saved.count === 6 ? 6 : 4);
                 actionSettings.size = ["small", "medium", "large"].includes(saved.size) ? saved.size : "medium";
+                actionSettings.opacity = Number.isFinite(Number(saved.opacity)) ? Math.max(25, Math.min(100, Number(saved.opacity))) : 85;
+                actionSettings.overlayVisible = saved.overlayVisible !== false;
             }
         } catch (_) {}
         const actionArea = controls.querySelector(".mana-actions");
+        const toggleButton = controls.querySelector(".mana-toggle");
         const sizePixels = { small: 44, medium: 54, large: 66 };
         const renderActions = () => {
             actionArea.innerHTML = "";
             controls.style.setProperty("--mana-action-size", sizePixels[actionSettings.size] + "px");
+            controls.style.setProperty("--mana-control-opacity", actionSettings.opacity / 100);
+            controls.classList.toggle("mana-overlay-hidden", !actionSettings.overlayVisible);
+            toggleButton.textContent = actionSettings.overlayVisible ? "Hide" : "Show";
+            toggleButton.setAttribute("aria-label", actionSettings.overlayVisible ? "Hide movement and action controls" : "Show movement and action controls");
+            toggleButton.title = actionSettings.overlayVisible ? "Hide controls" : "Show controls";
             actionSettings.buttons.slice(0, actionSettings.count).forEach((cfg, index) => {
                 const button = document.createElement("button");
                 button.type = "button";
@@ -255,7 +267,7 @@
 
         const editor = document.createElement("div");
         editor.id = "mana-action-editor";
-        editor.innerHTML = '<div class="panel" role="dialog" aria-modal="true" aria-label="Action button settings"><h2>Action button settings</h2><div class="hint">Choose 4 or 6 buttons, then set the label and keyboard key for each one.</div><div class="field"><label for="mana-action-count">Number of buttons</label><select id="mana-action-count"><option value="4">4 buttons</option><option value="6">6 buttons</option></select></div><div class="settings-fields"></div><div class="field"><label for="mana-action-size">Button size</label><select id="mana-action-size"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></div><div class="row"><button type="button" class="reset">Reset</button><button type="button" class="cancel">Cancel</button><button type="button" class="save">Save</button></div></div>';
+        editor.innerHTML = '<div class="panel" role="dialog" aria-modal="true" aria-label="Overlay settings"><h2>Overlay settings</h2><div class="hint">Choose 4 or 6 buttons, set their labels and keyboard keys, and adjust how visible the controls are.</div><div class="field"><label for="mana-action-count">Number of buttons</label><select id="mana-action-count"><option value="4">4 buttons</option><option value="6">6 buttons</option></select></div><div class="settings-fields"></div><div class="field"><label for="mana-action-size">Button size</label><select id="mana-action-size"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></div><div class="field"><label for="mana-overlay-opacity">Overlay opacity</label><input id="mana-overlay-opacity" type="range" min="25" max="100" step="5" value="85"></div><div class="hint">Lower opacity makes the joystick and action buttons more transparent.</div><div class="row"><button type="button" class="reset">Reset</button><button type="button" class="cancel">Cancel</button><button type="button" class="save">Save</button></div></div>';
         document.body.appendChild(editor);
         const fields = editor.querySelector(".settings-fields");
         // Capture keyboard events before the game canvas/SDL handlers. Some
@@ -279,6 +291,12 @@
         editor.addEventListener("touchstart", event => event.stopPropagation(), { passive: true });
         editor.addEventListener("touchend", event => event.stopPropagation(), { passive: true });
         const editButton = controls.querySelector(".mana-edit");
+        toggleButton.addEventListener("click", () => {
+            actionSettings.overlayVisible = !actionSettings.overlayVisible;
+            persistActions();
+            renderActions();
+            if (!actionSettings.overlayVisible) releaseAll();
+        });
         const renderEditorFields = (count, values = actionSettings.buttons) => {
             fields.innerHTML = "";
             for (let index = 0; index < count; index++) {
@@ -311,21 +329,29 @@
             countSelect.value = String(actionSettings.count);
             renderEditorFields(actionSettings.count);
             editor.querySelector("#mana-action-size").value = actionSettings.size;
+            editor.querySelector("#mana-overlay-opacity").value = String(actionSettings.opacity);
             editor.classList.add("open");
             releaseAll();
         };
         editButton.addEventListener("click", openEditor);
-        editor.querySelector(".cancel").addEventListener("click", () => editor.classList.remove("open"));
+        const opacityInput = editor.querySelector("#mana-overlay-opacity");
+        opacityInput.addEventListener("input", () => controls.style.setProperty("--mana-control-opacity", Number(opacityInput.value) / 100));
+        editor.querySelector(".cancel").addEventListener("click", () => { editor.classList.remove("open"); renderActions(); });
         editor.querySelector(".reset").addEventListener("click", () => {
             renderEditorFields(Number(countSelect.value), actionDefaults);
             editor.querySelector("#mana-action-size").value = "medium";
+            opacityInput.value = "85";
+            controls.style.setProperty("--mana-control-opacity", 0.85);
         });
         editor.querySelector(".save").addEventListener("click", () => {
             const next = readEditorFields();
             actionSettings = {
+                version: 2,
                 buttons: next,
                 count: Number(countSelect.value) === 6 ? 6 : 4,
-                size: editor.querySelector("#mana-action-size").value
+                size: editor.querySelector("#mana-action-size").value,
+                opacity: Math.max(25, Math.min(100, Number(opacityInput.value) || 85)),
+                overlayVisible: actionSettings.overlayVisible
             };
             persistActions();
             renderActions();
