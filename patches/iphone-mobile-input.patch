@@ -148,8 +148,8 @@ diff --git a/src/gui/setup.cpp b/src/gui/setup.cpp
 +#endif
      loadWindowState();
 +#ifdef __EMSCRIPTEN__
-+    // Leave horizontal room for touch resizing from the bottom-right grip.
-+    const int mobileWidth = graphics->getWidth() * 9 / 10;
++    // Make the mobile Setup window twice as wide as the logical screen.
++    const int mobileWidth = graphics->getWidth() * 2;
 +    setSize(mobileWidth, getHeight());
 +    setPosition((graphics->getWidth() - mobileWidth) / 2, getY());
 +#endif
