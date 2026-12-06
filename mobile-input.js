@@ -146,7 +146,7 @@
         // so they remain available even while the game temporarily hides touch controls.
         const toolbar = document.createElement("div");
         toolbar.id = "mana-overlay-toolbar";
-        toolbar.innerHTML = '<button class="mana-edit" type="button" aria-label="Edit overlay settings" title="Overlay settings">⚙</button><button class="mana-arrange" type="button" title="Move controls">Move</button><button class="mana-toggle" type="button" aria-label="Hide controls" title="Hide controls">Hide</button>';
+        toolbar.innerHTML = '<button class="mana-edit" type="button" aria-label="Edit overlay settings" title="Overlay settings">⚙</button><button class="mana-toggle" type="button" aria-label="Hide controls" title="Hide controls">Hide</button>';
         document.body.appendChild(toolbar);
 
         const releaseAll = () => {
@@ -254,7 +254,6 @@
         } catch (_) {}
         const actionArea = actionControls.querySelector(".mana-actions");
         const toggleButton = toolbar.querySelector(".mana-toggle");
-        const arrangeButton = toolbar.querySelector(".mana-arrange");
         const portraitTip = document.createElement("div");
         portraitTip.id = "mana-portrait-tip";
         portraitTip.innerHTML = 'Portrait mode is recommended for phone play <button type="button">Dismiss</button>';
@@ -350,6 +349,7 @@
         editor.addEventListener("touchstart", event => event.stopPropagation(), { passive: true });
         editor.addEventListener("touchend", event => event.stopPropagation(), { passive: true });
         const editButton = toolbar.querySelector(".mana-edit");
+        const moveSettingsButton = editor.querySelector(".arrange-from-settings");
         toggleButton.addEventListener("click", () => {
             actionSettings.overlayVisible = !actionSettings.overlayVisible;
             persistActions();
@@ -390,6 +390,7 @@
             editor.querySelector("#mana-action-size").value = actionSettings.size;
             editor.querySelector("#mana-overlay-opacity").value = String(actionSettings.opacity);
             editor.querySelector("#mana-portrait-recommend").checked = actionSettings.portraitRecommend;
+            moveSettingsButton.textContent = document.body.classList.contains("mana-arranging") ? "Done moving" : "Move controls";
             editor.classList.add("open");
             releaseAll();
         };
@@ -397,21 +398,22 @@
         const startArrange = () => {
             editor.classList.remove("open");
             document.body.classList.add("mana-arranging");
-            arrangeButton.textContent = "Done";
-            arrangeButton.title = "Finish moving controls";
+            moveSettingsButton.textContent = "Done moving";
             releaseAll();
         };
         const stopArrange = () => {
             document.body.classList.remove("mana-arranging");
-            arrangeButton.textContent = "Move";
-            arrangeButton.title = "Move controls";
+            moveSettingsButton.textContent = "Move controls";
             persistActions();
         };
-        arrangeButton.addEventListener("click", () => {
-            if (document.body.classList.contains("mana-arranging")) stopArrange();
-            else startArrange();
+        moveSettingsButton.addEventListener("click", () => {
+            if (document.body.classList.contains("mana-arranging")) {
+                stopArrange();
+                editor.classList.remove("open");
+            } else {
+                startArrange();
+            }
         });
-        editor.querySelector(".arrange-from-settings").addEventListener("click", startArrange);
         const makeDraggable = (layer, name) => {
             let drag = null;
             layer.addEventListener("pointerdown", event => {
