@@ -9,7 +9,7 @@ diff --git a/src/gui/widgets/textfield.h b/src/gui/widgets/textfield.h
  
  #include <vector>
 @@ -56,7 +57,7 @@
-  * \\ingroup GUI
+  * \ingroup GUI
   */
 -class TextField : public gcn::TextField
 +class TextField : public gcn::TextField, public gcn::FocusListener
