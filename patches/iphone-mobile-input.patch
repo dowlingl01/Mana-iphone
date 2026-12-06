@@ -157,23 +157,6 @@ diff --git a/src/gui/setup.cpp b/src/gui/setup.cpp
 +#endif
  }
 
-diff --git a/src/gui/widgets/window.cpp b/src/gui/widgets/window.cpp
---- a/src/gui/widgets/window.cpp
-+++ b/src/gui/widgets/window.cpp
-@@ -465,7 +465,14 @@
--        if (newDim.x + newDim.width > graphics->getWidth())
-+        // The mobile Setup window intentionally extends beyond the logical
-+        // screen so its settings can be viewed at a readable width.
-+#ifdef __EMSCRIPTEN__
-+        if (mWindowName != "Setup" &&
-+            newDim.x + newDim.width > graphics->getWidth())
-+#else
-+        if (newDim.x + newDim.width > graphics->getWidth())
-+#endif
-         {
-             newDim.width = graphics->getWidth() - newDim.x;
-         }
-
 diff --git a/src/gui/chatwindow.cpp b/src/gui/chatwindow.cpp
 --- a/src/gui/chatwindow.cpp
 +++ b/src/gui/chatwindow.cpp
