@@ -264,33 +264,40 @@
             let drag = null;
             layer.addEventListener("pointerdown", event => {
                 if (!document.body.classList.contains("mana-arranging")) return;
-                // When arranging the action layer, let an individual button's
-                // own draggable handler take the gesture instead of moving the
-                // entire action-button group underneath it.
-                if (name === "actions" && event.target.closest && event.target.closest(".mana-actions button")) return;
+                // On the action layer, a touch on a button moves that button;
+                // a touch on the empty area moves the whole group.
+                const button = name === "actions" && event.target.closest
+                    ? event.target.closest(".mana-actions button") : null;
+                const target = button || layer;
+                const dragName = button ? "button-" + button.dataset.actionIndex : name;
                 event.preventDefault();
                 event.stopPropagation();
-                const rect = layer.getBoundingClientRect();
-                drag = { id: event.pointerId, dx: event.clientX - rect.left, dy: event.clientY - rect.top };
+                const rect = target.getBoundingClientRect();
+                drag = { id: event.pointerId, target, name: dragName,
+                    dx: event.clientX - rect.left, dy: event.clientY - rect.top };
                 try { layer.setPointerCapture(event.pointerId); } catch (_) {}
             }, true);
             layer.addEventListener("pointermove", event => {
                 if (!drag || event.pointerId !== drag.id) return;
                 event.preventDefault();
                 event.stopPropagation();
-                const rect = layer.getBoundingClientRect();
+                const target = drag.target;
+                const rect = target.getBoundingClientRect();
                 const maxX = Math.max(0, window.innerWidth - rect.width);
                 const maxY = Math.max(0, window.innerHeight - rect.height);
                 const x = Math.max(0, Math.min(maxX, event.clientX - drag.dx));
                 const y = Math.max(0, Math.min(maxY, event.clientY - drag.dy));
-                layer.style.left = x + "px";
-                layer.style.top = y + "px";
-                layer.style.right = "auto";
-                layer.style.bottom = "auto";
-                if (name.startsWith("button-")) layer.classList.add("mana-individually-positioned");
+                target.style.left = x + "px";
+                target.style.top = y + "px";
+                target.style.right = "auto";
+                target.style.bottom = "auto";
+                if (drag.name.startsWith("button-")) target.classList.add("mana-individually-positioned");
                 actionSettings.positions = actionSettings.positions || {};
-                actionSettings.positions[name] = { x: x / Math.max(1, window.innerWidth), y: y / Math.max(1, window.innerHeight) };
-                layer.style.justifyContent = "flex-start";
+                actionSettings.positions[drag.name] = {
+                    x: x / Math.max(1, window.innerWidth),
+                    y: y / Math.max(1, window.innerHeight)
+                };
+                if (target === layer) target.style.justifyContent = "flex-start";
             }, true);
             const endDrag = event => {
                 if (!drag || event.pointerId !== drag.id) return;
@@ -330,7 +337,6 @@
                     button.style.right = "auto";
                     button.style.bottom = "auto";
                 }
-                makeDraggable(button, "button-" + index);
                 bindHoldButton(button, () => cfg.key);
             });
         };
