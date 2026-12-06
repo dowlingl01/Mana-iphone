@@ -154,3 +154,20 @@ diff --git a/src/gui/setup.cpp b/src/gui/setup.cpp
 +    setPosition((graphics->getWidth() - mobileWidth) / 2, getY());
 +#endif
  }
+
+diff --git a/src/gui/widgets/window.cpp b/src/gui/widgets/window.cpp
+--- a/src/gui/widgets/window.cpp
++++ b/src/gui/widgets/window.cpp
+@@ -443,10 +443,14 @@ void Window::mouseDragged(gcn::MouseEvent &event)
+-        if (newDim.x + newDim.width > graphics->getWidth())
++        // The mobile Setup window intentionally extends beyond the logical
++        // screen so its settings can be viewed at a readable width.
++#ifdef __EMSCRIPTEN__
++        if (mWindowName != "Setup" &&
++            newDim.x + newDim.width > graphics->getWidth())
++#else
++        if (newDim.x + newDim.width > graphics->getWidth())
++#endif
+         {
+             newDim.width = graphics->getWidth() - newDim.x;
+         }
