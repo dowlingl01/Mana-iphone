@@ -119,7 +119,8 @@
           #mana-overlay-toolbar .mana-arrange{min-width:66px;border-radius:18px}
           #mana-portrait-tip{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:2147483002;max-width:calc(100vw - 28px);padding:10px 14px;border:1px solid rgba(255,255,255,.35);border-radius:12px;background:rgba(25,29,36,.94);color:#fff;font:600 13px -apple-system,BlinkMacSystemFont,sans-serif;text-align:center;box-shadow:0 3px 12px rgba(0,0,0,.4);display:none;pointer-events:auto}
           #mana-portrait-tip button{margin-left:9px;border:0;border-radius:6px;padding:5px 8px;background:#526b89;color:#fff;font-weight:600}
-          body.mana-arranging #mana-touch-controls,body.mana-arranging #mana-action-controls,body.mana-arranging #mana-overlay-toolbar{outline:2px dashed rgba(255,255,255,.8);outline-offset:5px;touch-action:none}
+          body.mana-arranging #mana-touch-controls,body.mana-arranging #mana-overlay-toolbar{outline:2px dashed rgba(255,255,255,.8);outline-offset:5px;touch-action:none}
+          body.mana-arranging #mana-action-controls .mana-actions button{outline:2px dashed rgba(255,255,255,.8);outline-offset:4px}
           body.mana-arranging #mana-touch-controls *,body.mana-arranging #mana-action-controls *{touch-action:none}
           #mana-action-editor{position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;background:rgba(0,0,0,.72);font:15px -apple-system,BlinkMacSystemFont,sans-serif;color:#fff;pointer-events:auto;touch-action:pan-y;-webkit-user-select:text;user-select:text}
           #mana-action-editor.open{display:flex}
